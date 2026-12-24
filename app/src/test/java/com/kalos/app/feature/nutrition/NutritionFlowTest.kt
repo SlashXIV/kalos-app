@@ -12,6 +12,7 @@ import com.kalos.app.FakeWorkouts
 import com.kalos.app.MainRule
 import com.kalos.app.core.data.DietaryPreferencesStore
 import com.kalos.app.core.data.MomentsStore
+import com.kalos.app.core.data.OnlineLookupStore
 import com.kalos.app.core.data.remote.OpenFoodFactsDataSource
 import com.kalos.app.core.data.remote.ScannedFoodHolder
 import com.kalos.app.core.data.remote.decodeOffFood
@@ -44,8 +45,8 @@ class NutritionFlowTest {
     private val today = LocalDate.now()
     private val preferences = DietaryPreferencesStore(FakeContext())
 
-    private fun search(meals: FakeMeals = FakeMeals(), foods: FakeFoods = FakeFoods()) = rule.keep(FoodSearchViewModel(
-        SavedStateHandle(), foods, meals, FakeUsers(), OpenFoodFactsDataSource(), ScannedFoodHolder(), preferences,
+    private fun search(meals: FakeMeals = FakeMeals(), foods: FakeFoods = FakeFoods(), online: Boolean = false) = rule.keep(FoodSearchViewModel(
+        SavedStateHandle(), foods, meals, FakeUsers(), OpenFoodFactsDataSource(OnlineLookupStore(FakeContext()).also { it.setEnabled(online) }), ScannedFoodHolder(), preferences,
     ))
 
     private fun day(meals: FakeMeals = FakeMeals(), date: String? = null) = rule.keep(NutritionViewModel(
@@ -106,6 +107,16 @@ class NutritionFlowTest {
         preferences.setFilter(DietaryFilter.NO_PORK, true)
 
         assertEquals(listOf("Riz"), search(foods = foods).state.value.recent?.map { it.name })
+    }
+
+    @Test
+    fun withTheOnlineLookupOffAnUnknownProductOpensABlankForm() {
+        val vm = search(online = false)
+        vm.onBarcodeScanned("3017620422003")
+        repeat(50) { if (vm.state.value.createBarcode == null) Thread.sleep(20) }  // la recherche passe par Dispatchers.IO
+
+        assertEquals("3017620422003", vm.state.value.createBarcode)
+        assertEquals("ni erreur réseau, ni attente", null to false, vm.state.value.let { it.errorMessage to it.isResolvingBarcode })
     }
 
     // ── Jour affiché ─────────────────────────────────────────────────────────

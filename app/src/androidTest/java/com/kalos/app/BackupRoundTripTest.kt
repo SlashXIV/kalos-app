@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kalos.app.core.data.DietaryPreferencesStore
+import com.kalos.app.core.data.OnlineLookupStore
 import com.kalos.app.core.data.ThemePreferenceStore
 import com.kalos.app.core.data.repository.WaterRepositoryImpl
 import com.kalos.app.core.database.KalosDatabase
@@ -50,7 +51,7 @@ class BackupRoundTripTest {
     private val file = File(context.cacheDir, "sauvegarde-test.json")
 
     // L'import écrit dans les vrais réglages de l'app : on les remet après chaque test.
-    private val settings = listOf("dietary_prefs", "water_prefs", "kalos_theme", "kalos_prefs", "kalos_smart_reminders")
+    private val settings = listOf("dietary_prefs", "water_prefs", "kalos_theme", "kalos_prefs", "kalos_smart_reminders", "kalos_online")
         .map { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
     private lateinit var settingsBefore: List<Map<String, *>>
 
@@ -71,10 +72,11 @@ class BackupRoundTripTest {
         reminders = ReminderScheduler(context)
         val theme = ThemePreferenceStore(context)
         val smart = IntelligentReminderScheduler(context)
+        val online = OnlineLookupStore(context)
         importer = BackupImporter(
-            db, db.importDao(), db.foodDao(), db.exerciseDao(), filters, water, theme, reminders, smart, context,
+            db, db.importDao(), db.foodDao(), db.exerciseDao(), filters, water, theme, online, reminders, smart, context,
         )
-        exporter = BackupExporter(db.exportDao(), filters, water, theme, reminders, smart, context)
+        exporter = BackupExporter(db.exportDao(), filters, water, theme, online, reminders, smart, context)
     }
 
     @After
@@ -198,7 +200,7 @@ class BackupRoundTripTest {
         // Fichier d'avant la 4.4.1 : aucun rappel dedans, mais celui du programme est réglé sur ce téléphone.
         val full = completeBackup()
         val old = full.copy(
-            appearance = null, reminders = null, recentFoods = null, favoriteExerciseIds = null,
+            appearance = null, reminders = null, recentFoods = null, favoriteExerciseIds = null, onlineLookup = null,
             trainingPrograms = full.trainingPrograms.map { it.copy(id = it.id + 500, reminder = null) },
         )
         insertCatalog(old)

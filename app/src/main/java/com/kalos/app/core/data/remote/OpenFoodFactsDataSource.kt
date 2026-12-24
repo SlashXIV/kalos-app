@@ -1,6 +1,7 @@
 package com.kalos.app.core.data.remote
 
 import android.util.Log
+import com.kalos.app.core.data.OnlineLookupStore
 import com.kalos.app.core.domain.model.Food
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,9 +35,11 @@ sealed interface OffLookupResult {
  * HttpURLConnection + kotlinx.serialization, to avoid pulling in a networking library.
  */
 @Singleton
-class OpenFoodFactsDataSource @Inject constructor() {
+class OpenFoodFactsDataSource @Inject constructor(private val onlineLookup: OnlineLookupStore) {
 
     suspend fun lookup(barcode: String): OffLookupResult = withContext(Dispatchers.IO) {
+        // Réglage coupé : rien ne sort, le produit se saisit à la main.
+        if (!onlineLookup.enabled.value) return@withContext OffLookupResult.NotFound
         val clean = barcode.trim()
         // EAN-8/13, UPC-A/E: digits only; anything else never reaches the URL.
         if (clean.length !in 6..14 || !clean.all(Char::isDigit)) return@withContext OffLookupResult.NotFound

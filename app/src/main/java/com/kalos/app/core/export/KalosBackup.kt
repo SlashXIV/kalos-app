@@ -34,6 +34,7 @@ data class KalosBackup(
     val reminders: RemindersBackup? = null,
     val recentFoods: Map<Long, Long>? = null,     // catalog food id → lastUsedAt
     val favoriteExerciseIds: List<Long>? = null,  // resolved through exerciseSeedIds
+    val onlineLookup: Boolean? = null,            // added v4.5.0
 )
 
 @Serializable

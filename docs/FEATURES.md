@@ -1,6 +1,6 @@
 # Features
 
-> Version: 4.4.5
+> Version: 4.5.0
 
 Statuses: **Done** · **Partial** · **Planned**
 
@@ -60,7 +60,8 @@ Statuses: **Done** · **Partial** · **Planned**
 | Category filter chips | Done | Single-select, loaded from DB, combinable with text |
 | Custom food filter | Done | "Perso" toggle chip |
 | Create custom food from search screen | Done | |
-| Barcode scanner | Done | CameraX + ML Kit (bundled); local cache → OpenFoodFacts → manual, graceful offline fallback (v3.14.0). Since v4.1.0: kJ-only products converted, serving size pre-filled |
+| Barcode scanner | Done | CameraX + ML Kit (bundled); local cache → OpenFoodFacts → manual, graceful offline fallback (v3.14.0). Since v4.1.0: kJ-only products converted, serving size pre-filled. Since v4.5.0: ML Kit usage statistics removed |
+| Online lookup switch | Done | Settings → Data. Off: OpenFoodFacts is never queried, an unknown barcode opens a blank form (`OnlineLookupStore`, v4.5.0) |
 | Satiety / volume-eating signal | Done | Rule-based "Rassasiant/Peu rassasiant" label (density + protein + fibre) in food lists + portion sheet, plus a "Volume eating" sort in search; green→amber never red (v3.15.0) |
 
 ### Custom foods

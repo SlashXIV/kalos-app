@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kalos.app.core.data.DietaryPreferencesStore
+import com.kalos.app.core.data.OnlineLookupStore
 import com.kalos.app.core.data.ThemePreferenceStore
 import com.kalos.app.core.data.repository.WaterRepositoryImpl
 import com.kalos.app.core.database.KalosDatabase
@@ -38,7 +39,7 @@ class BackupImporterTest {
         importer = BackupImporter(
             db, db.importDao(), db.foodDao(), db.exerciseDao(),
             DietaryPreferencesStore(context), WaterRepositoryImpl(db, db.waterIntakeDao(), context),
-            ThemePreferenceStore(context), ReminderScheduler(context), IntelligentReminderScheduler(context), context,
+            ThemePreferenceStore(context), OnlineLookupStore(context), ReminderScheduler(context), IntelligentReminderScheduler(context), context,
         )
     }
 

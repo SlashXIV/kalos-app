@@ -2,6 +2,24 @@
 
 ---
 
+## v4.5.0 — 24 December 2026
+
+### Added — réglage
+
+- **« Chercher en ligne les produits scannés »** (Paramètres, Données) : coupé, Kalos n'interroge plus Open Food Facts et un code-barres inconnu ouvre une fiche à remplir. Le texte dit ce qui part. Le choix suit la sauvegarde.
+
+### Changed — vie privée
+
+- **Plus de statistiques vers Google** : le lecteur de codes-barres (ML Kit) embarquait un envoi de statistiques d'usage. Les composants qui le font sont retirés de l'app ; la lecture, faite sur le téléphone, ne change pas.
+- **Rien dans la sauvegarde Google** : les données de Kalos n'y sont plus copiées. Le transfert direct vers un nouveau téléphone reste possible.
+
+### Changed — construction
+
+- Les versions d'essai portent un autre identifiant (« Kalos essai ») : elles s'installent à côté de l'app et ne peuvent plus la remplacer.
+- La version s'écrit à un seul endroit ; README réécrit et remis à jour.
+
+---
+
 ## v4.4.5 — 24 December 2026
 
 ### Added — saisie protégée

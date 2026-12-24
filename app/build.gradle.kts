@@ -21,6 +21,11 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseKeystore = keystorePropertiesFile.exists()
 
+// Une seule version à changer. Formule × 1000 gardée jusqu'à la 5.0.0 : celle de l'atelier (× 100)
+// donnerait un code inférieur à 44000, refusé par Android comme un retour en arrière.
+val appVersion = "4.4.5"
+val appVersionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 1_000 + patch }
+
 ksp {
     // Room schema JSONs are committed under app/schemas/ so migrations can be
     // diffed in PRs and verified via MigrationTestHelper.
@@ -40,8 +45,8 @@ android {
         applicationId = "com.kalos.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 44005
-        versionName = "4.4.5"
+        versionCode = appVersionCode
+        versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -58,6 +63,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Un build d'essai ne remplace jamais la vraie app ni ses données.
+            applicationIdSuffix = ".debug"
+        }
         release {
             // R8 on since v4.1.0: keep rules in proguard-rules.pro cover kotlinx.serialization
             // (backup, workout draft, OpenFoodFacts) and enums stored by name.
@@ -143,8 +152,8 @@ dependencies {
     // Coroutines
     implementation(libs.coroutines.android)
 
-    // CameraX + ML Kit — barcode scanner (Phase 2). ML Kit barcode-scanning bundles the
-    // model (no Google Play Services dependency), keeping the app installable everywhere.
+    // CameraX + ML Kit : codes-barres. Le modèle est embarqué, la lecture se fait sur le téléphone ;
+    // l'envoi de statistiques qu'il apporte est retiré dans le manifeste.
     implementation(libs.camera.core)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)

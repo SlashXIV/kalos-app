@@ -33,7 +33,7 @@ activity-compose = { group = "androidx.activity", name = "activity-compose", ver
 splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 
-# CameraX + ML Kit (barcode scanner — bundled model, no Google Play Services dependency)
+# CameraX + ML Kit (codes-barres, modèle embarqué : ni compte ni services Google Play requis)
 camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
 camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }

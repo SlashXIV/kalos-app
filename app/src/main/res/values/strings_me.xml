@@ -236,6 +236,8 @@
     <string name="me_settings_dietary">Préférences alimentaires</string>
     <string name="me_settings_halal_note">Pour un mode de vie halal : activez « Sans porc » et « Sans alcool ». L’application ne peut pas certifier la conformité de l’abattage — seuls les ingrédients clairement identifiables sont filtrés.</string>
     <string name="me_settings_data">Données</string>
+    <string name="me_settings_online">Chercher en ligne les produits scannés</string>
+    <string name="me_settings_online_sub">Pour un code-barres inconnu, Kalos interroge Open Food Facts. Partent le code-barres, la version de Kalos et l’adresse internet du téléphone, rien d’autre. Coupé, vous remplissez la fiche à la main.</string>
     <string name="me_settings_export">Exporter mes données</string>
     <string name="me_settings_exporting">Export en cours…</string>
     <string name="me_settings_export_sub">Sauvegarde JSON locale</string>

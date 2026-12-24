@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- L'app d'essai s'installe à côté de la vraie : son nom les distingue. -->
+    <string name="app_name">Kalos essai</string>
+</resources>

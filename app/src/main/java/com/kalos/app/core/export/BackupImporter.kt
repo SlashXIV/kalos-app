@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import com.kalos.app.core.data.DietaryPreferencesStore
+import com.kalos.app.core.data.OnlineLookupStore
 import com.kalos.app.core.data.ThemePreferenceStore
 import com.kalos.app.core.data.util.normalizeForSearch
 import com.kalos.app.core.database.KalosDatabase
@@ -32,6 +33,7 @@ class BackupImporter @Inject constructor(
     private val dietaryPrefsStore: DietaryPreferencesStore,
     private val waterRepository: WaterRepository,
     private val themeStore: ThemePreferenceStore,
+    private val onlineLookupStore: OnlineLookupStore,
     private val reminderScheduler: ReminderScheduler,
     private val smartReminderScheduler: IntelligentReminderScheduler,
     @ApplicationContext private val context: Context,
@@ -182,6 +184,7 @@ class BackupImporter @Inject constructor(
         }
         waterRepository.setGoalMl(backup.waterGoalMl)
 
+        backup.onlineLookup?.let(onlineLookupStore::setEnabled)
         backup.appearance?.let {
             themeStore.restore(AppearanceSettings(it.paletteId, it.brightness, it.motion, it.vibrations))
         }

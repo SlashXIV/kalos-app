@@ -3,6 +3,7 @@ package com.kalos.app.core.export
 import android.content.Context
 import android.net.Uri
 import com.kalos.app.core.data.DietaryPreferencesStore
+import com.kalos.app.core.data.OnlineLookupStore
 import com.kalos.app.core.data.ThemePreferenceStore
 import com.kalos.app.core.database.dao.ExportDao
 import com.kalos.app.core.domain.repository.WaterRepository
@@ -21,6 +22,7 @@ class BackupExporter @Inject constructor(
     private val dietaryPrefsStore: DietaryPreferencesStore,
     private val waterRepository: WaterRepository,
     private val themeStore: ThemePreferenceStore,
+    private val onlineLookupStore: OnlineLookupStore,
     private val reminderScheduler: ReminderScheduler,
     private val smartReminderScheduler: IntelligentReminderScheduler,
     @ApplicationContext private val context: Context,
@@ -189,6 +191,7 @@ class BackupExporter @Inject constructor(
             ),
             recentFoods = exportDao.getRecentCatalogFoods().associate { it.id to it.lastUsedAt },
             favoriteExerciseIds = seededExercises.filter { it.isFavorite }.map { it.id },
+            onlineLookup = onlineLookupStore.enabled.value,
         )
     }
 }

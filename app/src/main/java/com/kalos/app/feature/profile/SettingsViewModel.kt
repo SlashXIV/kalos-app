@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import com.kalos.app.core.data.DietaryPreferencesStore
+import com.kalos.app.core.data.OnlineLookupStore
 import com.kalos.app.core.data.ThemePreferenceStore
 import com.kalos.app.core.domain.model.DietaryFilter
 import com.kalos.app.core.ui.theme.AppearanceSettings
@@ -19,9 +20,13 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val prefsStore: DietaryPreferencesStore,
     private val themeStore: ThemePreferenceStore,
+    private val onlineLookupStore: OnlineLookupStore,
 ) : ViewModel() {
     val filters: StateFlow<Set<DietaryFilter>> = prefsStore.filtersFlow
     fun toggle(filter: DietaryFilter, enabled: Boolean) = prefsStore.setFilter(filter, enabled)
+
+    val onlineLookup: StateFlow<Boolean> = onlineLookupStore.enabled
+    fun setOnlineLookup(enabled: Boolean) = onlineLookupStore.setEnabled(enabled)
 
     val appearance: StateFlow<AppearanceSettings> = themeStore.settings
     fun setPalette(id: String) = themeStore.setPalette(id)

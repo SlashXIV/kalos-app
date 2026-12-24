@@ -131,11 +131,7 @@ fun SettingsScreen(
             SectionLabel(stringResource(R.string.me_settings_dietary), Modifier.padding(top = 8.dp))
             KalosCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 DietaryFilter.entries.forEach { filter ->
-                    DietaryFilterRow(
-                        filter = filter,
-                        enabled = filter in activeFilters,
-                        onToggle = { viewModel.toggle(filter, it) },
-                    )
+                    SwitchRow(filter.label, filter.description, filter in activeFilters) { viewModel.toggle(filter, it) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
@@ -154,6 +150,8 @@ fun SettingsScreen(
 
             SectionLabel(stringResource(R.string.me_settings_data), Modifier.padding(top = 8.dp))
             KalosCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                val onlineLookup by viewModel.onlineLookup.collectAsStateWithLifecycle()
+                SwitchRow(stringResource(R.string.me_settings_online), stringResource(R.string.me_settings_online_sub), onlineLookup, viewModel::setOnlineLookup)
                 SettingsItem(
                     icon = Icons.Filled.FileDownload,
                     title = stringResource(R.string.me_settings_export),
@@ -188,8 +186,9 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun DietaryFilterRow(
-    filter: DietaryFilter,
+private fun SwitchRow(
+    title: String,
+    subtitle: String,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
@@ -203,8 +202,8 @@ private fun DietaryFilterRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(filter.label, style = MaterialTheme.typography.bodyLarge)
-            Text(filter.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = enabled, onCheckedChange = null)
     }

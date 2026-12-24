@@ -1,6 +1,6 @@
 # Roadmap
 
-> Last updated: v4.4.5 — 24 December 2026
+> Last updated: v4.5.0 — 24 December 2026
 >
 > The June 2026 UX review cycle (18 findings, 3 waves: v3.10.1 / v3.11.0 / v3.12.0) is fully closed. No pending UX backlog.
 
@@ -19,7 +19,7 @@ Priorities are based on user impact relative to implementation effort. The list 
 | 3. Nutrition et profil | v4.4.3 | Repas sans date (A30), ml (A31), profil et aliment incomplets (A32, A33), veille (A34), boutons de la feuille de quantité (A39), faux « objectif atteint » (A46), filtres (A49), mauvais jour, recherche bloquée (A52, A53) ; objectifs et profil (A55), macros au-dessus de la cible (A58), jour vidé (A69), « Annuler » dans le journal | Done | High | moyen |
 | 4. Rappels et repos | v4.4.4 | Rappel perdu app fermée (A40), mauvaise heure (A41), permission (A42), fin du repos en poche (A44) | Done | Medium | moyen |
 | 5. Saisies, écrans, code mort | v4.4.5 | Saisie protégée (A45), police 200 % (A50), calendrier (A51), premier lancement (A54), impasses (A57), petits défauts (A63 à A74), code mort (A75) | Done | Medium | moyen |
-| 6. Alignement sur l'atelier | v4.5.0 | zxing-cpp à la place de ML Kit (A59), sauvegarde système (A60), réglage OpenFoodFacts (A61), suffixe `.debug` (A62), une seule variable de version, docs justes (A76) | Planned | Medium | moyen |
+| 6. Alignement sur l'atelier | v4.5.0 | Statistiques de ML Kit coupées (A59 ; son remplacement par zxing-cpp attend un essai sur de vrais emballages), sauvegarde système (A60), réglage OpenFoodFacts (A61), suffixe `.debug` (A62), une seule variable de version, docs justes (A76) | Partial | Medium | moyen |
 | 7. Material qui se voit | v4.6.0 | Ondulation et dialogues maison | Planned | Low | moyen |
 | 8. Animations | v4.7.0 | Planche animée d'abord, puis les propositions retenues parmi M1 à M5 | Planned | Low | moyen |
 | 9. Montée de la stack | à part | Gradle, AGP, Kotlin, SDK 37, puis zxing-cpp 3.x. Seule dans son lot, dans une autre session | Planned | Medium | gros |

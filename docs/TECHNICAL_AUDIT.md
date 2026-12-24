@@ -24,6 +24,260 @@ Aucun de ces points n'est bloquant pour l'usage actuel, mais ils méritent une v
 
 ---
 
+## Audit de la 4.4.0 — 24 December 2026
+
+Périmètre : bugs, comparaison avec les règles communes de l'atelier (`ANDROID.md`, `DESIGN.md`), animations. L'audit lui-même n'a rien changé dans `app/` ; les corrections suivent, lot par lot (`docs/ROADMAP.md`).
+
+**Méthode.** Lecture complète du code, puis exécution : parcours joués sur l'émulateur `Xiaomi_15T_Pro` (installation neuve, base d'essai, deux ans de données, vraie sauvegarde), 27 écrans en clair, sombre et police 200 %, animations filmées au ralenti (×5). Chaque constat High ou Medium de séance, sauvegarde et nutrition a ensuite été relu par un second regard chargé de le réfuter ; les rappels et les écrans sont confirmés par l'exécution seule. Référence de départ : 61 tests JVM et 23 tests instrumentés verts, lint sans erreur.
+
+**Preuves.** 42 tests JVM et 10 tests instrumentés échouent sur la 4.4.0, un ou plusieurs par bug. Ils sont gardés hors du dépôt et entreront avec la correction de chaque lot. « Reproduit » = joué à l'écran, avec la base relue ; « test » = test qui échoue ; « lu » = jamais reproduit.
+
+**Priorités.** High = donnée enregistrée perdue ou faussée, plantage, chiffre faux ou action principale bloquée. Une saisie non enregistrée perdue est Medium.
+
+### En bref
+
+- **Solide** : écritures en base d'un bloc, import annulé proprement côté base, migrations 13 à 18, totaux identiques entre journal, calendrier, bilan et historique, chronomètre calculé sur l'horloge, règles R8, palettes et contrastes.
+- **Fragile** : les éditeurs qui écrasent des données liées, les champs vides remplacés par des valeurs inventées, les rappels, la feuille de quantité.
+- Une vraie sauvegarde importée ne porte aucune trace de ces pertes, sauf des répétitions fantômes sans effet sur le volume (A37).
+
+### High
+
+#### A24 — Lancer une séance efface celle en cours — Planned
+- **Ce que je vis** : je lance « Jambes » alors que « Full body » est en cours, mes séries de « Full body » disparaissent sans un mot.
+- **Cause** : l'app ne garde qu'un brouillon. `ActiveWorkoutViewModel.kt:149` le vide dès que la séance ouverte est différente ; les deux boutons « Démarrer » (`WorkoutScreen.kt:166`, `NutritionScreen.kt:306`) y mènent directement.
+- **Preuve** : reproduit, brouillon relu avant et après ; test.
+- **Correction** : demander avant : reprendre l'autre séance, ou l'abandonner. Attention : « reprendre » doit d'abord rétablir l'identifiant de la séance du brouillon. Test : `p1_lancerUneAutreSeanceGardeLeBrouillonEnCours`. Effort petit.
+
+#### A25 — Coincé sur le récapitulatif — Planned
+- **Ce que je vis** : je lance la séance depuis Aujourd'hui, je termine, et plus rien ne me fait sortir du récapitulatif : ni la flèche, ni « Retour aux séances », ni le retour du téléphone.
+- **Cause** : ces boutons reviennent à l'onglet Sport (`ActiveWorkoutScreen.kt:163`, `WorkoutSummaryScreen.kt:87`). Depuis Aujourd'hui, Sport n'est pas dans la pile des écrans : la demande est ignorée. Le retour système rouvre la séance, qui renvoie aussitôt au récapitulatif.
+- **Preuve** : reproduit 2 fois sur 2 ; seul un arrêt forcé libère. La séance est bien enregistrée, une seule fois. Depuis Sport, tout va bien.
+- **Correction** : retirer l'écran de séance de la pile (`popUpTo(ActiveWorkout) { inclusive = true }`), puis un simple retour. Le libellé du bouton devient « Fermer ». Test de navigation à écrire. Effort petit.
+
+#### A26 — « Passer » efface les séries déjà validées — Planned
+- **Ce que je vis** : je valide une série à 70 kg, je touche « Passer » par erreur, puis « Annuler » : ma série est perdue, l'app remet celles du modèle.
+- **Cause** : `ActiveWorkoutViewModel.kt:300` remplace les séries par une liste vide, sans confirmation.
+- **Preuve** : reproduit, brouillon relu ; test.
+- **Correction** : garder les séries et ne changer que le statut. Ne pas s'arrêter là : `WorkoutRepositoryImpl.completeWorkout` ignore les exercices passés, donc un exercice qui a des séries validées ne doit pas être enregistré comme passé. « Annuler » doit aussi rendre le statut d'origine (ajouté, remplacé). Test : `h2_annulerPasserRendLesSeriesValidees`. Effort petit.
+
+#### A27 — Modifier une séance lui fait perdre des jours de programme — Planned
+- **Ce que je vis** : ma séance est prévue lundi, mercredi et vendredi ; je change seulement son nom, il ne reste que lundi. Autre cas : je la place le mardi, et la séance qui occupait ce mardi disparaît du programme.
+- **Cause** : l'éditeur ne lit que le premier jour (`WorkoutBuilderViewModel.kt:68`), puis relie toujours. `ProgramRepositoryImpl.kt:97-98` supprime alors tous les jours de la séance et l'occupant du jour choisi. Toucher à nouveau le même programme efface aussi le jour, donc le lien (`:81`).
+- **Preuve** : reproduit, table des liens relue avant et après ; 3 tests JVM et 1 instrumenté.
+- **Correction** : ne toucher aux liens que si le programme ou le jour a changé, ne retirer que le jour d'origine, prévenir si le jour est pris, retirer le lien de l'ancien programme quand on en change. Effort moyen.
+
+#### A28 — Modifier le programme actif le désactive — Planned
+- **Ce que je vis** : je renomme mon programme, et la séance du jour, les jours planifiés et les rappels s'arrêtent.
+- **Cause** : `ProgramEditorViewModel.kt:88` reconstruit le programme sans dire qu'il est actif ; la valeur par défaut « inactif » est enregistrée. Même oubli pour la date de création.
+- **Preuve** : reproduit (`isActive` passe de 1 à 0, la carte disparaît d'Aujourd'hui) ; tests.
+- **Correction** : reprendre `isActive` et `createdAt` du programme existant à l'enregistrement. Test : `h4_modifierLeProgrammeActifLeLaisseActif`. Effort petit.
+
+#### A29 — Exporter par-dessus une ancienne sauvegarde la détruit — Done v4.4.1
+- **Ce que je vis** : j'exporte en remplaçant un fichier existant, et ce fichier ne peut plus jamais être restauré.
+- **Cause** : `BackupExporter.kt:27` ouvre le fichier sans demander de le vider. Depuis Android 10, si le nouveau contenu est plus court, la fin de l'ancien reste collée derrière.
+- **Preuve** : reproduit avec le sélecteur de fichiers (4 866 647 octets avant et après, JSON invalide, import refusé) ; test sur le stockage partagé.
+- **Correction** : ouvrir en mode `"wt"` (écrire en vidant), puis relire le fichier avant d'annoncer la réussite. Test : `exportOverALongerFileStaysReadable`. Effort petit.
+
+#### A30 — Un scan depuis un repas favori fait planter l'historique — Planned
+- **Ce que je vis** : dans l'éditeur de repas favori, je scanne un produit déjà connu ; il n'arrive pas dans le favori, et l'historique nutritionnel plante ensuite à chaque ouverture.
+- **Cause** : le scan ouvre la feuille de quantité, qui enregistre un repas avec une date vide (`FoodSearchScreen.kt:255`). L'historique essaie de lire cette date (`NutritionHistoryViewModel.kt:34, 49`). A9 n'avait corrigé que l'aperçu.
+- **Preuve** : reproduit (plantage `DateTimeParseException`, encore présent après relance) ; 2 tests.
+- **Correction** : depuis un favori, le scan renvoie l'aliment choisi ; `addToMeal` refuse une date vide ; les repas sans date déjà en base sont supprimés, à l'ouverture comme à l'import. Effort petit.
+
+#### A31 — « Nombre de ml » compte des portions — Planned
+- **Ce que je vis** : je tape 5 pour 5 ml d'huile, l'app enregistre 50 g et 442 kcal.
+- **Cause** : tout aliment qui n'est pas en grammes est compté en unités entières (`FoodSearchScreen.kt:296`, `FoodSearchViewModel.kt:160, 223`). « 5 » veut donc dire 5 portions. Les 34 aliments en ml du catalogue sont concernés ; le petit « × 10 g » à droite du champ ne suffit pas.
+- **Preuve** : reproduit, base relue ; test.
+- **Correction** : traiter les ml comme les grammes, avec « ml » affiché. Le mode « unités » n'a alors plus d'usage et part. Limite à part : 1 ml compté comme 1 g (environ 9 % d'écart pour l'huile). Effort petit.
+
+#### A32 — Un champ de profil vide enregistre une valeur inventée — Planned
+- **Ce que je vis** : j'efface mon âge et j'enregistre ; l'app me donne 25 ans, sans rien dire, et recalcule mes objectifs avec. Pareil pour 175 cm, 75 kg et 70 kg.
+- **Cause** : `EditProfileViewModel.kt:72-75` remplace un champ illisible par une valeur par défaut, et le bouton reste actif. De plus, le tout premier enregistrement écrase des objectifs déjà réglés à la main.
+- **Preuve** : reproduit (`age = 25` en base) ; 2 tests.
+- **Correction** : refuser avec un message, comme `EditGoals` le fait depuis la 4.1.0, avec des bornes raisonnables. Effort petit.
+
+#### A33 — Un aliment perso peut être enregistré sans nom et à 0 kcal — Planned
+- **Ce que je vis** : j'oublie les calories, l'aliment est enregistré à 0 kcal, et mes journées sont sous-comptées.
+- **Cause** : la vérification existe (`CustomFoodViewModel.kt:124`) mais aucun bouton ne l'utilise (`CustomFoodScreen.kt:179`). C'était le constat B3 de mai. Un produit scanné sans valeurs arrive aussi pré-rempli à « 0 ».
+- **Preuve** : reproduit (`name = ''`, 0 kcal) ; 2 tests.
+- **Correction** : exiger le nom et les calories, message sous le champ, laisser vide ce qui est inconnu. L'eau reste possible en tapant 0. Effort petit.
+
+#### A34 — Au matin, l'app est restée sur la veille — Planned
+- **Ce que je vis** : j'ouvre l'app au réveil, elle affiche « Hier », et mon petit-déjeuner part dans la journée d'hier si je ne le remarque pas.
+- **Cause** : l'attente de minuit (`NutritionViewModel.kt:74`) n'avance pas quand le téléphone dort, et rien ne relit la date au retour. A16 n'était corrigé qu'à moitié.
+- **Preuve** : test, avec un changement de jour simulé. Non rejoué sur un téléphone endormi une nuit.
+- **Correction** : relire la date au retour dans l'app, seulement si l'écran était sur « Aujourd'hui ». Effort petit.
+
+#### A35 — Une séance est datée du jour où je touche « Terminer » — Planned
+- **Ce que je vis** : j'oublie « Terminer » le lundi soir et je le fais le mardi : la séance est rangée au mardi, qui s'affiche « Séance faite ».
+- **Cause** : `ActiveWorkoutViewModel.kt:524` prend la date du moment.
+- **Preuve** : reproduit (début le 23 à 12 h 10, fin le 24 à 0 h 20, date enregistrée le 24) ; 2 tests.
+- **Correction** : dater du début réel. Piège : à la reprise, l'heure de début est décalée pour ne pas compter la pause (`:165`) ; il faut garder le vrai début dans un champ à part du brouillon. Effort petit.
+
+#### A36 — Corriger les répétitions change la charge — Planned
+- **Ce que je vis** : je corrige 8 en 9 répétitions, et mes 61,25 kg deviennent 61,3 kg.
+- **Cause** : la fenêtre pré-remplit la charge arrondie à une décimale (`EditWorkoutSetDialog.kt:149`) et la réenregistre. L'écran de séance montre d'ailleurs « 61.25 » dans le champ et « 61,3 » juste au-dessus.
+- **Preuve** : reproduit, même sans rien changer (61,25 devient 61,2999 en base) ; test.
+- **Correction** : ne jamais arrondir une valeur modifiable, un seul format pour lire et pour saisir. Règle aussi « 82.5 » et « 250.0 » dans les formulaires. Effort petit.
+
+#### A37 — Des répétitions fantômes faussent le volume — Planned
+- **Ce que je vis** : une marche lestée de 2 min 10 à 40 kg ajoute 320 kg de volume, et la fois suivante l'app me rappelle « 8×40 ».
+- **Cause** : les répétitions du modèle sont pré-remplies même pour un exercice en durée (`ActiveWorkoutViewModel.kt:235, 419`), puis enregistrées sans être visibles (`:504`). La copie de l'historique écrit de même « 3 × 10 @ 0 kg » pour du gainage.
+- **Preuve** : reproduit ; 3 tests. Un seul exercice du catalogue (durée + poids) fausse le volume ; les 23 exercices en durée portent des répétitions fantômes sans effet.
+- **Correction** : enregistrer 0 répétition hors du mode répétitions × charge, afficher la durée dans la copie. Les anciennes séances ne sont pas recalculées. Effort petit.
+
+#### A38 — Un nombre de séries négatif fait planter la séance — Planned
+- **Ce que je vis** : je tape « -1 » séries dans l'éditeur ; ensuite, « Démarrer » ferme l'app, à chaque fois.
+- **Cause** : le champ n'est pas contrôlé, et `ActiveWorkoutViewModel.kt:233` demande une liste de −1 élément. 0 et 999 sont acceptés aussi.
+- **Preuve** : reproduit (`IllegalArgumentException`). La touche « − » est bien présente sur le pavé numérique.
+- **Correction** : borner de 1 à 20 à la saisie, et protéger la lecture pour les séances déjà enregistrées. Effort petit.
+
+#### A39 — Les boutons de la feuille de quantité disparaissent — Planned
+- **Ce que je vis** : pendant que je tape une quantité, « Annuler » et « Ajouter » deviennent deux barres sans texte. Avec une police à peine agrandie (115 %), ils disparaissent sous le clavier. À 200 %, ils sont hors de l'écran même clavier fermé : impossible d'ajouter un aliment.
+- **Cause** : le contenu de la feuille (`FoodSearchScreen.kt`, `FoodDetailSheet`) ne défile pas ; quand la place manque, les derniers éléments sont écrasés.
+- **Preuve** : reproduit au format du téléphone de l'auteur (1280 × 2772, 520 dpi), à 100, 115 et 200 %.
+- **Correction** : faire défiler le contenu et garder les deux boutons fixes en bas de la feuille, au-dessus du clavier. Effort petit.
+
+### Medium
+
+| # | Ce que je vis | Cause | Preuve | Correction la plus petite | Effort |
+|---|---|---|---|---|---|
+| A40 | App fermée, le rappel intelligent ne part jamais | Android réveille l'app pour le rappel ; `KalosApp.kt:26` replanifie aussitôt en `REPLACE` et supprime la tâche venue s'exécuter | reproduit 2 fois sur 2 (« Didn't find WorkSpec ») | politique `KEEP` au lancement ; calculer en millisecondes, sinon le rappel part une minute trop tôt puis une seconde fois | petit |
+| A41 | Rappel de séance réglé à 8 h, reçu à 5 h ; changer l'heure ne sert plus à rien ensuite | `ReminderScheduler.kt:47` met à jour une tâche périodique : le nouveau délai s'ajoute à l'ancienne date, puis est ignoré après le premier envoi | reproduit, échéance relue dans WorkManager | passer sur la même chaîne quotidienne que les rappels intelligents | petit |
+| A42 | Sur une installation neuve, aucun rappel ne s'affiche, et l'app ne le dit pas | la permission de notification (Android 13+) n'est jamais demandée ; on peut aussi activer le rappel d'un programme inactif, qui ne partira jamais | reproduit | demander à l'activation, signaler le refus avec un lien vers les réglages | petit |
+| A43 — Done v4.4.1 | Après un import, le rappel de mon programme s'éteint | le réglage vise l'ancien numéro du programme, que l'import renumérote | reproduit | reporter les réglages sur les nouveaux numéros à l'import | petit |
+| A44 | Téléphone en poche, la fin du repos ne vibre pas ; elle vibre quand je rouvre l'app | le décompte vit dans l'écran (`ActiveWorkoutViewModel.launchRestLoop`), la vibration aussi (`ActiveWorkoutScreen.kt:134`) ; rien ne garde l'écran allumé | reproduit 2 fois | alarme exacte et notification à la fin du repos, écran gardé allumé pendant une séance | moyen |
+| A45 | Un retour par erreur, ou Android qui ferme l'app, efface ce que je tapais | aucun éditeur ne prévient ni ne garde la saisie : séance, programme, repas favori, aliment, profil, objectifs. La rotation, elle, n'efface que la modification d'un aliment perso (`CustomFoodScreen.kt:40`) | reproduit sur les six | une demande « Abandonner les modifications ? » commune, saisie gardée par `SavedStateHandle` | moyen |
+| A46 | En revenant d'hier à aujourd'hui, l'app annonce « Objectif du jour atteint » à 0 kcal | pendant un instant, la nouvelle date est associée aux repas de l'ancienne (`NutritionViewModel.kt:86`) ; le moment du jour est consommé pour rien | reproduit ; test | émettre la date et ses repas ensemble | petit |
+| A47 | Une heure de yoga marque ma séance « Jambes » comme faite, et le bouton Démarrer disparaît | `NutritionViewModel.kt:64` regarde s'il y a une activité, quelle qu'elle soit | reproduit ; test | comparer l'identifiant de la séance prévue | petit |
+| A48 | « 82,,5 » est enregistré 0 kg sans message ; pour 1 min 30, le clavier n'a pas de « : » et « 130 » donne 2 min 10 | `ActiveWorkoutViewModel.kt:505-506` remplace l'illisible par 0 ; le champ durée ouvre un pavé sans deux-points | reproduit ; 2 tests | refuser de valider une série illisible ; saisir la durée en minutes et secondes | petit |
+| A49 | « Sans porc » laisse passer la quiche lorraine ; « Végétarien » le sandwich au jambon, le kebab ; « Végan » la whey, le miel, la pizza ; « Sans alcool » cache la levure de bière | `DietaryFilter.kt:42` ne regarde que la catégorie ; cocher « végétarien » ou « végan » sur un aliment perso ne change rien | reproduit ; 4 tests | liste de noms du catalogue dans la règle, tests sur tout le catalogue, filtre appliqué aussi aux Récents | petit |
+| A50 | À 200 %, des mots sont coupés : « Calo-ries-par-jour » (Bilan), « OBJECT-IF » (Profil), « LU-N » (programme), « kilogramme-s » (Poids), charge lue « 51.25 » au lieu de 61.25 (séance) | largeurs fixes, et une ligne de mesure commune (`MeasureRow.kt`) qui serre le libellé au lieu de passer la valeur dessous | captures | corriger `MeasureRow` d'abord (règle quatre écrans), puis les largeurs fixes | moyen |
+| A51 | Au-delà de 60 jours d'entraînement, d'anciennes séances faites s'affichent « planifiées » dans le calendrier | `WorkoutLogDao.kt:18`, `LIMIT 60` | test | retirer la limite | petit |
+| A52 | Depuis l'historique, je recule d'un jour, j'ajoute un aliment, et je reviens sur le mauvais jour | `NutritionScreen.kt:114` remet la date de départ à chaque retour | reproduit | lire la date une seule fois, dans le ViewModel | petit |
+| A53 | Je tape une lettre et je l'efface vite : la recherche charge sans fin | `FoodSearchViewModel.kt:97` ignore la recherche identique, alors que l'écran attend un résultat | reproduit ; test | retirer cette ligne | petit |
+| A54 | Installation neuve : 2 000 kcal affichés sans les avoir choisis, le Bilan dit « 0 jour dans la cible », rien ne mène au profil | `InsightsViewModel.kt:143` prend 0 quand aucun objectif n'existe, les autres écrans 2 000 | reproduit ; test | même objectif par défaut partout, et une invitation à remplir le profil sur Aujourd'hui | petit |
+| A55 | « Calculer depuis mon profil » fige mes objectifs ; changer d'objectif de forme écrase mes macros réglées à la main | l'écran marque toujours le résultat « personnalisé » (`EditGoalsViewModel.save`) ; contredit la règle écrite au CHANGELOG (3.11.0) | 3 tests | marquer « personnalisé » seulement si les valeurs diffèrent du calcul ; demander avant d'écraser (décidé le 24/12/2026) | petit |
+| A56 — Done v4.4.1 | Après restauration : objectif d'eau affiché périmé, apparence, rappels, aliments récents et exercices favoris absents ; un import raté change quand même les filtres et l'eau | réglages écrits pendant la transaction (`BackupImporter.kt:203`), objectif lu une seule fois (`NutritionViewModel.kt:84`), champs jamais exportés, version du format jamais écrite | 4 tests ; aller-retour comparé champ par champ | écrire les réglages après la transaction ; ajouter les champs manquants, facultatifs ; écrire `exportVersion` | moyen |
+| A57 | Impasses : au-delà de 8 repas favoris, les derniers sont inaccessibles ; caméra refusée deux fois, le bouton ne fait plus rien | liste sans défilement (`NutritionScreen.kt:136`) ; Android ne redemande plus (`BarcodeScannerScreen.kt:126`) | reproduit | liste défilante ; ouvrir les réglages de l'app | petit |
+| A58 | Profil lourd en sèche agressive : 1 464 kcal visées, mais 1 920 kcal de protéines et lipides, et « reste : −456 kcal » | `CalculateMacroGoalsUseCase.kt:24` met les glucides à 0 sans ajuster le reste | calcul refait | prévenir à l'écran, sans changer le calcul (décidé le 24/12/2026) | petit |
+| A59 | L'app promet « hors ligne, sans cloud » mais embarque l'envoi de statistiques de Google | ML Kit apporte `datatransport` et des composants Firebase dans le manifeste ; envoi réel non observé. ML Kit pèse 21 Mo sur les 25 de l'APK | manifeste fusionné et APK | décision du 23/12/2026 : zxing-cpp 2.3.0 (Apache 2.0, aligné 16 Ko), lecture comparée sur de vrais emballages avant retrait | moyen |
+| A60 | Mes données peuvent partir dans la sauvegarde Google du téléphone | `allowBackup="true"` sans règle | manifeste | décision du 23/12/2026 : comme Popote, rien dans le nuage, copie directe entre téléphones gardée | petit |
+| A61 | La recherche OpenFoodFacts ne peut pas être coupée | aucun réglage. Partent : code-barres, version de Kalos, adresse IP, après un scan inconnu | lu | un interrupteur dans Paramètres, avec une phrase qui dit ce qui part | petit |
+| A62 | Un build d'essai peut remplacer la vraie app et ses données | le debug porte le même identifiant que la version publiée (incident du 25/10) | lu | `applicationIdSuffix = ".debug"`, déjà en place dans Dromos et Brut. Ne protège pas du module `:baselineprofile` | petit |
+
+### Low
+
+| # | Constat |
+|---|---|
+| A63 | Écrans vides affichés 2 à 5 images avant les données (« Aucun repas », « 0 séance ») : filmé sur quatre écrans, dix concernés d'après le code ; faux titre « Séance libre » à l'ouverture d'un récapitulatif |
+| A64 | Enregistrement de séance échoué : chronomètre figé. Constructeur, éditeur de programme, activité libre : plantage si la base échoue (disque plein) |
+| A65 | « Terminer » dans les 0,4 s qui suivent une sauvegarde automatique laisse une séance fantôme à reprendre ; une saisie suivie d'un retour immédiat n'est pas gardée |
+| A66 | Tous les programmes supprimés : « Full Body » revient au lancement suivant |
+| A67 | Programme rempli depuis l'éditeur de séance : « 0 j/sem. · 1 séance liée » |
+| A68 | Eau : « 0,5 » ferme la fenêtre sans rien dire, 99 999 ml accepté. Résumé copié tronqué quand l'écran arrondit (1 757 contre 1 758) |
+| A69 | Jour vidé de ses aliments : reste à 0 kcal dans l'historique et abaisse sa moyenne |
+| A70 | « Nestlé » introuvable par la marque (accents) ; taille 178,5 cm affichée 178 |
+| A71 | Messages d'import en anglais technique (Done v4.4.1) ; activité libre : saisie perdue au changement de thème |
+| A72 | « −0,9 kg » sans dire depuis quand ; ligne « Dernière fois » coupée sans indice qu'elle défile ; interrupteurs mal alignés dans Notifications ; puce « Volume eating » en anglais |
+| A73 | Textes : 7 en « tu » contre une vingtaine en « vous », 41 espaces à rendre insécables, 4 emoji dans les notifications |
+| A74 | TalkBack : quantité et objectif d'eau sans nom, titres de repas et d'exercices non déclarés, erreur de poids signalée par la seule couleur |
+| A75 | Code mort, environ 250 lignes : `WaterViewModel` (supprimé en v4.4.1), `DailyNutritionSummary`, une trentaine de fonctions de DAO et de repository, deux routes jamais ouvertes (`Programs`, `WorkoutHistory`), filtre d'équipement sans bouton, dépendance Coil. Section « Favoris » de la recherche : aucun écran ne permet d'y mettre un aliment. Retirer Espresso demande de garder le lanceur de tests |
+| A76 | Docs : README (onboarding, Vico, Google Fonts, trois programmes, nombres d'entités et d'aliments), `FEATURES.md` en 4.2.0, commentaires « no Google Play Services » |
+
+### Soupçons, non tranchés
+
+- Interruption d'un moment au toucher : pourrait ne plus marcher après le premier (`Moments.kt:31`). Filmé deux fois, course de l'aiguille trop courte pour conclure.
+- Durée de séance gonflée si l'app reste ouverte des heures, ou trop courte si Android la ferme pendant une vraie course.
+- Aliment supprimé pendant qu'il figure dans un favori en cours d'édition.
+- Historique Sport avec deux ans de données : saccadé sur émulateur, à mesurer sur téléphone.
+
+### Écartés, vérifiés
+
+Écran blanc et doublons au double appui (trois essais par bouton) ; plantage ou renvoi vers l'onglet en ouvrant par une notification ; aliment déjà mangé modifié ; séance modèle supprimée (le journal reste) ; valeurs inconnues dans une sauvegarde ; cases « contient du porc / de l'alcool » ; rappels après redémarrage ; règles R8.
+
+### Grille de l'atelier
+
+Verdicts : conforme, écart assumé, à aligner, pas rentable.
+
+| Règle | Kalos aujourd'hui | Verdict | Ce que j'y gagne | Effort et risque |
+|---|---|---|---|---|
+| **ANDROID** §1 Français, aucune mention d'outil | app et commits oui, README en anglais | à aligner | vitrine juste | petit |
+| §1 Aucun service Google | ML Kit (A59) | à aligner | promesse tenue, APK de 25 à environ 10 Mo (estimation) | moyen, qualité de lecture |
+| §1 Hors ligne, requête désactivable | OpenFoodFacts sans réglage (A61), sauvegarde système (A60) | à aligner | données chez moi | petit |
+| §1 Couleurs fixes, secrets hors dépôt | `Theme.kt`, `.gitignore` | conforme | – | – |
+| §2 Versions de référence | Gradle 8.9, AGP 8.6.1, Kotlin 2.0.21, SDK 35 | à aligner, session à part | sécurité, zxing-cpp 3.x | gros, élevé |
+| §2 Modules, build-logic | un module | écart assumé (journal des décisions) | – | – |
+| §2 Suffixe `.debug` | absent (A62) | à aligner | plus d'accident sur la vraie app | petit |
+| §2 R8 | actif depuis 4.1.0 | conforme | – | – |
+| §2 `generateLocaleConfig`, `applicationId` commun | absents | pas rentable (français seul ; changer l'identifiant ferait perdre les données) | – | – |
+| §3 Une seule variable de version | deux lignes dans `app/build.gradle.kts` | à aligner, **avec la formule ×1000** : celle de l'atelier donnerait un code plus petit que 44000 et bloquerait les mises à jour jusqu'à la 5.0.0 | pas d'oubli | petit |
+| §3 Signature | sans clé, la release prend celle de debug | à aligner | jamais d'APK mal signé publié | petit |
+| §3 CI, tags annotés | absents | pas rentable | – | – |
+| §4 Textes en dur contrôlés | test JVM ; libellés du domaine non couverts | écart assumé, à compléter | une seule voix (A73) | petit |
+| §4 Énumérations par nom, migrations testées | 13 à 18 | conforme | – | – |
+| §4 DataStore | SharedPreferences | pas rentable | – | – |
+| §5 Tests | 1 ViewModel testé sur 31, aucun aller-retour de sauvegarde | à aligner par les corrections | les bugs ne reviennent pas | compris dans les lots |
+| §5 Contrôles visuels | `ui.py check` propre sur presque tous les écrans | conforme, à rendre systématique | – | petit |
+| §8 Documentation | `docs/` publié, en partie faux (A76) | à aligner | – | petit |
+| **DESIGN** §3 Sans Material | 64 fichiers | à aligner en partie (décision du 23/12/2026) | voir ci-dessous | moyen |
+| §3 Polices, styles, couleurs de sens, rayons | `core/ui/theme/` | conforme | – | – |
+| §3 bis Costume, dégradés, cartes imbriquées | ticket de pesée validé sur la planche | conforme | – | – |
+| §3 bis Petites capitales au-dessus d'un titre | en-tête commun (`ScreenHeader`) | écart assumé (planche validée) | – | – |
+| §3 bis « Annuler » plutôt que confirmer | suppression du journal immédiate, toutes les portions d'un coup | « Annuler » et une portion à la fois, décidé le 24/12/2026 (acceptée telle quelle en juin) | une erreur se rattrape | petit |
+| §4 Palettes testées | `PaletteContrastTest` | conforme | – | – |
+| §5 Courbes et durées | `Weigh` propre à Kalos et écrit ; `Enter`, 420 et 480 ms jamais justifiés | pas rentable, à écrire au journal | – | – |
+| §5 Transition d'écran, Ambiance | la navigation ignore Sobre ; pas de signature | à aligner | Sobre tenu | petit à moyen |
+| §6 Moments | quatre, joués au bon moment (sauf A46) | conforme | – | – |
+| §7 Logo | source SVG, version monochrome | conforme | – | – |
+| §8 Police 200 % | A39, A50 | à aligner | l'app reste utilisable | moyen |
+| §8 TalkBack | mesures en une phrase ; manques en A74 | à aligner | – | petit |
+| §8 bis Quatre états | A63 | à aligner | l'écran ne ment plus | petit |
+| §9 Performance | mesurée en 4.0.0 | conforme | – | – |
+
+**Material qui se voit**, du plus gênant au moins : dialogues (21, dans 15 fichiers), ondulation grise carrée autour des boutons ronds et des onglets, bouton flottant de Sport, menus, interrupteurs, champs à bord. À remplacer : l'ondulation et les dialogues, une seule brique chacun, inspirées de Topo. Le reste peut rester : formes, polices et couleurs sont déjà celles de Kalos.
+
+**À remonter dans l'atelier** : l'interruption d'un moment en une seule brique (`InterruptibleMotion`, une fois le soupçon levé) ; le plancher de `FitText` corrigé de l'échelle de police ; la détection des textes en dur dans les ViewModels et les workers. Pour le niveau de mouvement relu en direct, la version de Brut est meilleure que celle de Kalos.
+
+### Animations
+
+| Animation | Durée | Expressive / Sobre / sans animation | Verdict au ralenti |
+|---|---|---|---|
+| Navigation, onglets compris | 200 ms en dur (`KalosNavGraph.kt:108`) | identique / identique / directe | les deux écrans se superposent en glissant, aussi en Sobre ; le même geste pour un onglet et pour une fiche |
+| Aiguille du cadran, règles | 620 ms | oui / 200 ms / directe | juste : le chiffre final se lit tout de suite, l'aiguille suit |
+| Objectif atteint | 620 + 700 ms | oui / directe / directe | réussi ; l'attente ne suit pas l'échelle du système, le vert part trop tôt au ralenti (`NutritionScreen.kt:354`) |
+| Tampon de série | 380 ms | oui / directe / directe | réussi, gâché par le carré gris de l'ondulation |
+| Repos : barre et chiffres | ressort, 300 ms | la barre ignore Sobre | la barre redimensionne la liste ; le dernier chiffre s'efface un instant chaque seconde |
+| Récapitulatif | 900 ms et plus | oui / directe / directe | réussi ; faux titre « Séance libre » au passage (A63) |
+| Soulignement des onglets | 200 ms | fondu en bas, saut dans Sport, glissement en séance | trois comportements pour un même signe |
+| Palette, luminosité | 480 ms | identique / identique / directe | sain |
+| Appui sur bouton | ressort | oui / non / non | sain |
+| Entrée en cascade (`riseIn`) | – | jamais jouée | code mort ; à supprimer plutôt qu'à brancher |
+
+**Ce qui manque** : changement de jour (tout est remplacé d'un coup), ligne d'aliment ajoutée ou retirée, série ajoutée ou retirée, montée et descente dans le constructeur. **Ne rien ajouter** : recherche, filtres, catalogue, graphiques, réglages, scanner.
+
+**Propositions**, à valider sur une planche avant tout code :
+
+| # | Ce qu'on voit | Ce que ça dit | Sobre | Coût |
+|---|---|---|---|---|
+| M1 | **Le curseur coulisse** : la graduation glisse cran par cran jusqu'à l'onglet choisi, le contenu fond sans se superposer | je me déplace sur une même règle | fondu court | petit |
+| M2 | **Jour suivant** : le contenu se décale dans le sens du temps, l'aiguille va d'un jour à l'autre | hier et demain sont sur la même échelle | fondu court | moyen, après A46 |
+| M3 | **Ligne imprimée** : l'aliment ajouté s'écrit sur le ticket pendant que l'aiguille avance ; retiré, il s'efface et l'aiguille recule | voilà ce qui a fait bouger l'aiguille | direct | moyen |
+| M4 | **Remise à zéro** : à la fin du repos, les graduations se rallument d'un balayage | l'instrument est prêt | vibration seule | petit |
+| M5 | **Mesure agrandie** : le total d'un jour de l'historique grandit jusqu'au centre du cadran | la même mesure, vue de près | fondu court | moyen à gros |
+
+Recommandation : M1 et M2 ensemble comme transition signature (elles règlent aussi la navigation qui ignore Sobre), M4 en complément. M5 seulement si les deux premières plaisent.
+
+### Non vérifié
+
+- Envoi réseau réel de ML Kit (sans objet, il part) ; lecture de vrais codes-barres.
+- Téléphone endormi une nuit entière (A34), comportement de la surcouche Xiaomi pour les rappels et le repos.
+- Migrations 7 à 12 : schémas jamais exportés.
+- TalkBack à l'oreille : seul l'arbre d'accessibilité a été lu.
+- Fluidité : le rendu de l'émulateur ne permet pas de conclure.
+
+---
+
 ## Audit global — 25 October 2026 (v4.0.1)
 
 Audit d'architecture et de modélisation (nourriture, musculation, activités) mené par lecture du code et exploration ciblée ; constats critiques relus dans le code, corrigés avec tests en v4.0.2. Les items antérieurs encore ouverts (M5, M9, B1 à B4) restent valables.

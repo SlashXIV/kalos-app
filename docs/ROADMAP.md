@@ -1,10 +1,46 @@
 # Roadmap
 
-> Last updated: v4.4.0 — 25 October 2026
+> Last updated: v4.4.1 — 24 December 2026
 >
 > The June 2026 UX review cycle (18 findings, 3 waves: v3.10.1 / v3.11.0 / v3.12.0) is fully closed. No pending UX backlog.
 
 Priorities are based on user impact relative to implementation effort. The list is intentionally short — only changes worth doing next.
+
+---
+
+## Lots proposés — audit du 24 December 2026
+
+> Arbitrés le 24 December 2026. Constats, preuves et corrections : `docs/TECHNICAL_AUDIT.md` (A24 à A76).
+
+| Lot | Version | Contenu | Statut | Priorité | Effort |
+|---|---|---|---|---|---|
+| 1. Sauvegarde | v4.4.1 | Export qui détruit un ancien fichier (A29) ; restauration fidèle, réglages écrits après la transaction (A56) ; rappel de programme gardé à l'import (A43) ; message d'import en français (A71, en partie) | Done | High | petit |
+| 2. Séance et programme | v4.4.2 | Séance écrasée (A24), récapitulatif sans issue (A25), « Passer » (A26), jours et programme actif perdus (A27, A28), date, charge, répétitions, séries négatives (A35 à A38), yoga et saisie illisible (A47, A48) | Planned | High | moyen |
+| 3. Nutrition et profil | v4.4.3 | Repas sans date (A30), ml (A31), profil et aliment incomplets (A32, A33), veille (A34), boutons de la feuille de quantité (A39), faux « objectif atteint » (A46), filtres (A49), mauvais jour, recherche bloquée (A52, A53) | Planned | High | moyen |
+| 4. Rappels et repos | v4.4.4 | Rappel perdu app fermée (A40), mauvaise heure (A41), permission (A42), fin du repos en poche (A44) | Planned | Medium | moyen |
+| 5. Saisies, écrans, code mort | v4.4.5 | Saisie protégée (A45), police 200 % (A50), calendrier (A51), premier lancement (A54), objectifs et profil (A55), impasses (A57), petits défauts (A63 à A74), code mort (A75) | Planned | Medium | moyen |
+| 6. Alignement sur l'atelier | v4.5.0 | zxing-cpp à la place de ML Kit (A59), sauvegarde système (A60), réglage OpenFoodFacts (A61), suffixe `.debug` (A62), une seule variable de version, docs justes (A76) | Planned | Medium | moyen |
+| 7. Material qui se voit | v4.6.0 | Ondulation et dialogues maison | Planned | Low | moyen |
+| 8. Animations | v4.7.0 | Planche animée d'abord, puis les propositions retenues parmi M1 à M5 | Planned | Low | moyen |
+| 9. Montée de la stack | à part | Gradle, AGP, Kotlin, SDK 37, puis zxing-cpp 3.x. Seule dans son lot, dans une autre session | Planned | Medium | gros |
+
+**Arbitrages du 24 December 2026**
+
+| Question | Décision |
+|---|---|
+| Suppression dans le journal (décision de juin : immédiate) | « Annuler » pendant quelques secondes, et une seule portion à la fois |
+| Objectifs réglés à la main quand l'objectif de forme change (A55) | demander avant d'écraser |
+| Macros au-dessus de la cible (A58, calcul métier) | prévenir sans changer le calcul |
+| Volume des anciennes marches lestées (A37) | ne pas recalculer l'historique |
+
+**Décisions du 23 December 2026**
+
+| Décision | Raison |
+|---|---|
+| ML Kit remplacé par zxing-cpp 2.3.0, puis 3.x après la montée de la stack | aucun composant Google, licence Apache 2.0, bibliothèques alignées sur 16 Ko, compatible avec la stack actuelle ; ZXing Java écarté, réputé moins bon sur les codes abîmés (non mesuré) |
+| Sauvegarde système : rien dans le nuage, copie directe entre téléphones gardée | même règle que Popote ; l'export JSON reste le filet |
+| Material : remplacer seulement ce qui se voit | le reste est déjà habillé, le retirer toucherait 64 fichiers pour un gain invisible |
+| `versionCode` garde la formule × 1000 jusqu'à la 5.0.0 | la formule × 100 de l'atelier donnerait un code inférieur à 44000, refusé par Android |
 
 ---
 

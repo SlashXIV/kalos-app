@@ -2,6 +2,32 @@
 
 ---
 
+## v4.4.2 — 24 December 2026
+
+### Fixed — séance en cours
+
+- **Lancer une autre séance n'efface plus celle en cours** : l'app demande s'il faut la reprendre ou en commencer une nouvelle. Le retour du téléphone, ou un appui à côté, laisse tout en place.
+- **Récapitulatif sans issue** quand la séance était lancée depuis Aujourd'hui : « Fermer » ramène à l'écran d'où elle est partie.
+- **« Passer » garde les séries validées** : elles sont enregistrées, et « Annuler » les rend telles quelles, avec le statut d'origine de l'exercice (ajouté, remplacé).
+- **La séance est datée du jour où elle a commencé**, même terminée après minuit ou le lendemain. La durée ne compte toujours pas les longues pauses.
+- **Les charges ne changent plus toutes seules** : 61,25 kg s'affiche et se corrige à 61,25, partout. Toucher un champ sélectionne vraiment sa valeur : taper 5 sur 61,25 donnait 61,255.
+- **Charge illisible refusée** (« 82,,5 ») avec un message, au lieu d'être enregistrée à 0 kg.
+- **Plus de répétitions fantômes** pour les exercices en durée : volume juste, rappel de la dernière fois et historique copié en minutes et secondes. Les séances passées ne sont pas recalculées.
+- Un nombre de séries négatif ne fait plus planter la séance (1 à 20 séries par exercice).
+- Après un enregistrement raté, le chronomètre continue. La dernière saisie est gardée si l'on quitte aussitôt, et « Terminer » ne laisse plus de séance fantôme à reprendre.
+
+### Fixed — programmes
+
+- **Modifier une séance ne lui fait plus perdre ses jours** : seul le jour affiché change, les autres sont rappelés dessous. L'app prévient quand le jour choisi est déjà pris, et demande un jour avant d'enregistrer.
+- **Modifier le programme actif le laisse actif**, avec sa date de création.
+- Une activité libre (yoga, course) ne marque plus la séance du jour comme faite.
+
+### Changed — durée des séries
+
+- La durée se tape comme sur un minuteur : 130 donne 1:30, 45 donne 0:45. Le clavier numérique n'a pas de « : ».
+
+---
+
 ## v4.4.1 — 24 December 2026
 
 ### Fixed — sauvegarde

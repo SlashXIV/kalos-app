@@ -61,7 +61,7 @@ class NutritionViewModel @Inject constructor(
         todayFlow().flatMapLatest { day -> workoutRepository.getLogsForDate(day.toString()).map { day to it } },
     ) { program, (day, logs) ->
         program?.workoutOn(day.dayOfWeek.value)?.template
-            ?.let { TodayWorkout(it, done = logs.isNotEmpty()) }
+            ?.let { TodayWorkout(it, done = logs.any { log -> log.templateId == it.id }) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _date = MutableStateFlow(LocalDate.now().toString())

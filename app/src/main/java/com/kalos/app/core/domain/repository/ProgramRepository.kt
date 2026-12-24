@@ -11,7 +11,8 @@ interface ProgramRepository {
     suspend fun save(program: TrainingProgram): Long
     suspend fun delete(program: TrainingProgram)
     suspend fun activate(id: Long)
-    suspend fun linkTemplate(templateId: Long, programId: Long, dayOfWeek: Int)
+    /** Places the template on this day, in place of its current holder. [from]: the day it leaves, if any. */
+    suspend fun linkTemplate(templateId: Long, programId: Long, dayOfWeek: Int, from: ProgramWorkout? = null)
     suspend fun unlinkTemplate(templateId: Long, programId: Long)
     suspend fun getLinksForTemplate(templateId: Long): List<ProgramWorkout>
 }

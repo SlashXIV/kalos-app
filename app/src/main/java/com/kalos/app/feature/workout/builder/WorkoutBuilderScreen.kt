@@ -47,7 +47,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
-import com.kalos.app.core.domain.model.TrainingProgram
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
@@ -99,14 +98,14 @@ fun WorkoutBuilderScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         KalosNumberField(
                             value = editSets,
-                            onValueChange = { editSets = it },
+                            onValueChange = { editSets = it.filter(Char::isDigit) },
                             label = { Text(stringResource(R.string.training_sets_label)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         KalosNumberField(
                             value = editReps,
-                            onValueChange = { editReps = it },
+                            onValueChange = { editReps = it.filter(Char::isDigit) },
                             label = { Text(stringResource(R.string.training_reps_label)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth(),
@@ -149,7 +148,7 @@ fun WorkoutBuilderScreen(
                         }
                     },
                 ) {
-                    IconButton(onClick = viewModel::save, enabled = state.name.isNotBlank() && !state.isSaving) {
+                    IconButton(onClick = viewModel::save, enabled = state.canSave) {
                         Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_save))
                     }
                 }
@@ -250,9 +249,8 @@ fun WorkoutBuilderScreen(
 
             item(key = "program") {
                 ProgramLinkSection(
-                    programs = state.availablePrograms,
-                    selectedProgramId = state.selectedProgramId,
-                    selectedDayOfWeek = state.selectedDayOfWeek,
+                    state = state,
+                    templateId = templateId,
                     onProgramSelected = viewModel::onProgramSelected,
                     onDaySelected = viewModel::onDaySelected,
                 )
@@ -264,14 +262,24 @@ fun WorkoutBuilderScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProgramLinkSection(
-    programs: List<TrainingProgram>,
-    selectedProgramId: Long?,
-    selectedDayOfWeek: Int?,
+    state: BuilderUiState,
+    templateId: Long,
     onProgramSelected: (Long?) -> Unit,
     onDaySelected: (Int?) -> Unit,
 ) {
     val days = DayOfWeek.entries.map { d -> d.getDisplayName(TextStyle.FULL, Locale.FRENCH).replaceFirstChar { it.uppercase() } }
     val none = stringResource(R.string.training_none)
+    val programs = state.availablePrograms
+    val selectedProgramId = state.selectedProgramId
+    val selectedDayOfWeek = state.selectedDayOfWeek
+    // La séance qui occupe déjà le jour choisi : on prévient avant de la remplacer.
+    val replaced = programs.find { it.id == selectedProgramId }?.workouts
+        ?.firstOrNull { it.dayOfWeek == selectedDayOfWeek && it.template?.id != templateId }?.template
+    val dayHint = when {
+        state.isDayMissing -> stringResource(R.string.training_day_missing)
+        replaced != null -> stringResource(R.string.training_day_taken, replaced.name)
+        else -> null
+    }
 
     KalosCard {
         SectionLabel(stringResource(R.string.training_link_program))
@@ -337,6 +345,7 @@ private fun ProgramLinkSection(
                         onValueChange = {},
                         readOnly = true,
                         label = { Text(stringResource(R.string.training_day_of_week)) },
+                        supportingText = dayHint?.let { { Text(it) } },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dayExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -354,6 +363,14 @@ private fun ProgramLinkSection(
                         }
                     }
                 }
+            }
+            val linkedProgram = programs.find { it.id == state.originalLink?.programId }
+            if (linkedProgram != null && state.otherDays.isNotEmpty() && selectedProgramId != null) {
+                Text(
+                    stringResource(R.string.training_other_days, linkedProgram.name, state.otherDays.mapNotNull { days.getOrNull(it - 1)?.lowercase() }.joinToString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

@@ -34,6 +34,7 @@ class ProgramEditorViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val programId: Long = savedStateHandle["programId"] ?: -1L
+    private var original: TrainingProgram? = null
 
     private val _state = MutableStateFlow(ProgramEditorState())
     val state: StateFlow<ProgramEditorState> = _state.asStateFlow()
@@ -47,6 +48,7 @@ class ProgramEditorViewModel @Inject constructor(
         if (programId > 0L) {
             viewModelScope.launch {
                 programRepository.getById(programId)?.let { program ->
+                    original = program
                     _state.update {
                         it.copy(
                             name = program.name,
@@ -73,7 +75,7 @@ class ProgramEditorViewModel @Inject constructor(
 
     fun save() {
         val s = _state.value
-        if (s.name.isBlank()) return
+        if (s.name.isBlank() || (programId > 0L && original == null)) return
         viewModelScope.launch {
             val workouts = s.assignments.entries
                 .filter { it.value != null }
@@ -85,8 +87,8 @@ class ProgramEditorViewModel @Inject constructor(
                     )
                 }
             programRepository.save(
-                TrainingProgram(
-                    id = if (programId > 0L) programId else 0L,
+                // Repart du programme enregistré : ce que l'éditeur ne montre pas (actif, date) est gardé.
+                (original ?: TrainingProgram(name = "")).copy(
                     name = s.name.trim(),
                     description = s.description.trim(),
                     durationWeeks = s.durationWeeks,

@@ -42,35 +42,35 @@ Périmètre : bugs, comparaison avec les règles communes de l'atelier (`ANDROID
 
 ### High
 
-#### A24 — Lancer une séance efface celle en cours — Planned
+#### A24 — Lancer une séance efface celle en cours — Done v4.4.2
 - **Ce que je vis** : je lance « Jambes » alors que « Full body » est en cours, mes séries de « Full body » disparaissent sans un mot.
 - **Cause** : l'app ne garde qu'un brouillon. `ActiveWorkoutViewModel.kt:149` le vide dès que la séance ouverte est différente ; les deux boutons « Démarrer » (`WorkoutScreen.kt:166`, `NutritionScreen.kt:306`) y mènent directement.
 - **Preuve** : reproduit, brouillon relu avant et après ; test.
-- **Correction** : demander avant : reprendre l'autre séance, ou l'abandonner. Attention : « reprendre » doit d'abord rétablir l'identifiant de la séance du brouillon. Test : `p1_lancerUneAutreSeanceGardeLeBrouillonEnCours`. Effort petit.
+- **Correction** : demander avant : reprendre l'autre séance, ou l'abandonner. Attention : « reprendre » doit d'abord rétablir l'identifiant de la séance du brouillon. Test : `startingAnotherWorkoutAsksBeforeErasingTheDraft`. Effort petit.
 
-#### A25 — Coincé sur le récapitulatif — Planned
+#### A25 — Coincé sur le récapitulatif — Done v4.4.2
 - **Ce que je vis** : je lance la séance depuis Aujourd'hui, je termine, et plus rien ne me fait sortir du récapitulatif : ni la flèche, ni « Retour aux séances », ni le retour du téléphone.
 - **Cause** : ces boutons reviennent à l'onglet Sport (`ActiveWorkoutScreen.kt:163`, `WorkoutSummaryScreen.kt:87`). Depuis Aujourd'hui, Sport n'est pas dans la pile des écrans : la demande est ignorée. Le retour système rouvre la séance, qui renvoie aussitôt au récapitulatif.
 - **Preuve** : reproduit 2 fois sur 2 ; seul un arrêt forcé libère. La séance est bien enregistrée, une seule fois. Depuis Sport, tout va bien.
-- **Correction** : retirer l'écran de séance de la pile (`popUpTo(ActiveWorkout) { inclusive = true }`), puis un simple retour. Le libellé du bouton devient « Fermer ». Test de navigation à écrire. Effort petit.
+- **Correction** : retirer l'écran de séance de la pile (`popUpTo(ActiveWorkout) { inclusive = true }`), puis un simple retour. Le libellé du bouton devient « Fermer ». Test : `WorkoutSummaryNavigationTest`. Effort petit.
 
-#### A26 — « Passer » efface les séries déjà validées — Planned
+#### A26 — « Passer » efface les séries déjà validées — Done v4.4.2
 - **Ce que je vis** : je valide une série à 70 kg, je touche « Passer » par erreur, puis « Annuler » : ma série est perdue, l'app remet celles du modèle.
 - **Cause** : `ActiveWorkoutViewModel.kt:300` remplace les séries par une liste vide, sans confirmation.
 - **Preuve** : reproduit, brouillon relu ; test.
-- **Correction** : garder les séries et ne changer que le statut. Ne pas s'arrêter là : `WorkoutRepositoryImpl.completeWorkout` ignore les exercices passés, donc un exercice qui a des séries validées ne doit pas être enregistré comme passé. « Annuler » doit aussi rendre le statut d'origine (ajouté, remplacé). Test : `h2_annulerPasserRendLesSeriesValidees`. Effort petit.
+- **Correction** : garder les séries et ne changer que le statut. Ne pas s'arrêter là : `WorkoutRepositoryImpl.completeWorkout` ignore les exercices passés, donc un exercice qui a des séries validées ne doit pas être enregistré comme passé. « Annuler » doit aussi rendre le statut d'origine (ajouté, remplacé). Test : `undoingASkipGivesTheValidatedSetsBack`. Effort petit.
 
-#### A27 — Modifier une séance lui fait perdre des jours de programme — Planned
+#### A27 — Modifier une séance lui fait perdre des jours de programme — Done v4.4.2
 - **Ce que je vis** : ma séance est prévue lundi, mercredi et vendredi ; je change seulement son nom, il ne reste que lundi. Autre cas : je la place le mardi, et la séance qui occupait ce mardi disparaît du programme.
 - **Cause** : l'éditeur ne lit que le premier jour (`WorkoutBuilderViewModel.kt:68`), puis relie toujours. `ProgramRepositoryImpl.kt:97-98` supprime alors tous les jours de la séance et l'occupant du jour choisi. Toucher à nouveau le même programme efface aussi le jour, donc le lien (`:81`).
 - **Preuve** : reproduit, table des liens relue avant et après ; 3 tests JVM et 1 instrumenté.
 - **Correction** : ne toucher aux liens que si le programme ou le jour a changé, ne retirer que le jour d'origine, prévenir si le jour est pris, retirer le lien de l'ancien programme quand on en change. Effort moyen.
 
-#### A28 — Modifier le programme actif le désactive — Planned
+#### A28 — Modifier le programme actif le désactive — Done v4.4.2
 - **Ce que je vis** : je renomme mon programme, et la séance du jour, les jours planifiés et les rappels s'arrêtent.
 - **Cause** : `ProgramEditorViewModel.kt:88` reconstruit le programme sans dire qu'il est actif ; la valeur par défaut « inactif » est enregistrée. Même oubli pour la date de création.
 - **Preuve** : reproduit (`isActive` passe de 1 à 0, la carte disparaît d'Aujourd'hui) ; tests.
-- **Correction** : reprendre `isActive` et `createdAt` du programme existant à l'enregistrement. Test : `h4_modifierLeProgrammeActifLeLaisseActif`. Effort petit.
+- **Correction** : reprendre `isActive` et `createdAt` du programme existant à l'enregistrement. Test : `editingTheActiveProgramKeepsItActiveAndItsCreationDate`. Effort petit.
 
 #### A29 — Exporter par-dessus une ancienne sauvegarde la détruit — Done v4.4.1
 - **Ce que je vis** : j'exporte en remplaçant un fichier existant, et ce fichier ne peut plus jamais être restauré.
@@ -108,25 +108,25 @@ Périmètre : bugs, comparaison avec les règles communes de l'atelier (`ANDROID
 - **Preuve** : test, avec un changement de jour simulé. Non rejoué sur un téléphone endormi une nuit.
 - **Correction** : relire la date au retour dans l'app, seulement si l'écran était sur « Aujourd'hui ». Effort petit.
 
-#### A35 — Une séance est datée du jour où je touche « Terminer » — Planned
+#### A35 — Une séance est datée du jour où je touche « Terminer » — Done v4.4.2
 - **Ce que je vis** : j'oublie « Terminer » le lundi soir et je le fais le mardi : la séance est rangée au mardi, qui s'affiche « Séance faite ».
 - **Cause** : `ActiveWorkoutViewModel.kt:524` prend la date du moment.
 - **Preuve** : reproduit (début le 23 à 12 h 10, fin le 24 à 0 h 20, date enregistrée le 24) ; 2 tests.
 - **Correction** : dater du début réel. Piège : à la reprise, l'heure de début est décalée pour ne pas compter la pause (`:165`) ; il faut garder le vrai début dans un champ à part du brouillon. Effort petit.
 
-#### A36 — Corriger les répétitions change la charge — Planned
+#### A36 — Corriger les répétitions change la charge — Done v4.4.2
 - **Ce que je vis** : je corrige 8 en 9 répétitions, et mes 61,25 kg deviennent 61,3 kg.
 - **Cause** : la fenêtre pré-remplit la charge arrondie à une décimale (`EditWorkoutSetDialog.kt:149`) et la réenregistre. L'écran de séance montre d'ailleurs « 61.25 » dans le champ et « 61,3 » juste au-dessus.
 - **Preuve** : reproduit, même sans rien changer (61,25 devient 61,2999 en base) ; test.
 - **Correction** : ne jamais arrondir une valeur modifiable, un seul format pour lire et pour saisir. Règle aussi « 82.5 » et « 250.0 » dans les formulaires. Effort petit.
 
-#### A37 — Des répétitions fantômes faussent le volume — Planned
+#### A37 — Des répétitions fantômes faussent le volume — Done v4.4.2
 - **Ce que je vis** : une marche lestée de 2 min 10 à 40 kg ajoute 320 kg de volume, et la fois suivante l'app me rappelle « 8×40 ».
 - **Cause** : les répétitions du modèle sont pré-remplies même pour un exercice en durée (`ActiveWorkoutViewModel.kt:235, 419`), puis enregistrées sans être visibles (`:504`). La copie de l'historique écrit de même « 3 × 10 @ 0 kg » pour du gainage.
 - **Preuve** : reproduit ; 3 tests. Un seul exercice du catalogue (durée + poids) fausse le volume ; les 23 exercices en durée portent des répétitions fantômes sans effet.
 - **Correction** : enregistrer 0 répétition hors du mode répétitions × charge, afficher la durée dans la copie. Les anciennes séances ne sont pas recalculées. Effort petit.
 
-#### A38 — Un nombre de séries négatif fait planter la séance — Planned
+#### A38 — Un nombre de séries négatif fait planter la séance — Done v4.4.2
 - **Ce que je vis** : je tape « -1 » séries dans l'éditeur ; ensuite, « Démarrer » ferme l'app, à chaque fois.
 - **Cause** : le champ n'est pas contrôlé, et `ActiveWorkoutViewModel.kt:233` demande une liste de −1 élément. 0 et 999 sont acceptés aussi.
 - **Preuve** : reproduit (`IllegalArgumentException`). La touche « − » est bien présente sur le pavé numérique.
@@ -149,8 +149,8 @@ Périmètre : bugs, comparaison avec les règles communes de l'atelier (`ANDROID
 | A44 | Téléphone en poche, la fin du repos ne vibre pas ; elle vibre quand je rouvre l'app | le décompte vit dans l'écran (`ActiveWorkoutViewModel.launchRestLoop`), la vibration aussi (`ActiveWorkoutScreen.kt:134`) ; rien ne garde l'écran allumé | reproduit 2 fois | alarme exacte et notification à la fin du repos, écran gardé allumé pendant une séance | moyen |
 | A45 | Un retour par erreur, ou Android qui ferme l'app, efface ce que je tapais | aucun éditeur ne prévient ni ne garde la saisie : séance, programme, repas favori, aliment, profil, objectifs. La rotation, elle, n'efface que la modification d'un aliment perso (`CustomFoodScreen.kt:40`) | reproduit sur les six | une demande « Abandonner les modifications ? » commune, saisie gardée par `SavedStateHandle` | moyen |
 | A46 | En revenant d'hier à aujourd'hui, l'app annonce « Objectif du jour atteint » à 0 kcal | pendant un instant, la nouvelle date est associée aux repas de l'ancienne (`NutritionViewModel.kt:86`) ; le moment du jour est consommé pour rien | reproduit ; test | émettre la date et ses repas ensemble | petit |
-| A47 | Une heure de yoga marque ma séance « Jambes » comme faite, et le bouton Démarrer disparaît | `NutritionViewModel.kt:64` regarde s'il y a une activité, quelle qu'elle soit | reproduit ; test | comparer l'identifiant de la séance prévue | petit |
-| A48 | « 82,,5 » est enregistré 0 kg sans message ; pour 1 min 30, le clavier n'a pas de « : » et « 130 » donne 2 min 10 | `ActiveWorkoutViewModel.kt:505-506` remplace l'illisible par 0 ; le champ durée ouvre un pavé sans deux-points | reproduit ; 2 tests | refuser de valider une série illisible ; saisir la durée en minutes et secondes | petit |
+| A47 — Done v4.4.2 | Une heure de yoga marque ma séance « Jambes » comme faite, et le bouton Démarrer disparaît | `NutritionViewModel.kt:64` regarde s'il y a une activité, quelle qu'elle soit | reproduit ; test | comparer l'identifiant de la séance prévue | petit |
+| A48 — Done v4.4.2 | « 82,,5 » est enregistré 0 kg sans message ; pour 1 min 30, le clavier n'a pas de « : » et « 130 » donne 2 min 10 | `ActiveWorkoutViewModel.kt:505-506` remplace l'illisible par 0 ; le champ durée ouvre un pavé sans deux-points | reproduit ; 2 tests | refuser de valider une série illisible ; saisir la durée en minutes et secondes | petit |
 | A49 | « Sans porc » laisse passer la quiche lorraine ; « Végétarien » le sandwich au jambon, le kebab ; « Végan » la whey, le miel, la pizza ; « Sans alcool » cache la levure de bière | `DietaryFilter.kt:42` ne regarde que la catégorie ; cocher « végétarien » ou « végan » sur un aliment perso ne change rien | reproduit ; 4 tests | liste de noms du catalogue dans la règle, tests sur tout le catalogue, filtre appliqué aussi aux Récents | petit |
 | A50 | À 200 %, des mots sont coupés : « Calo-ries-par-jour » (Bilan), « OBJECT-IF » (Profil), « LU-N » (programme), « kilogramme-s » (Poids), charge lue « 51.25 » au lieu de 61.25 (séance) | largeurs fixes, et une ligne de mesure commune (`MeasureRow.kt`) qui serre le libellé au lieu de passer la valeur dessous | captures | corriger `MeasureRow` d'abord (règle quatre écrans), puis les largeurs fixes | moyen |
 | A51 | Au-delà de 60 jours d'entraînement, d'anciennes séances faites s'affichent « planifiées » dans le calendrier | `WorkoutLogDao.kt:18`, `LIMIT 60` | test | retirer la limite | petit |
@@ -165,14 +165,15 @@ Périmètre : bugs, comparaison avec les règles communes de l'atelier (`ANDROID
 | A60 | Mes données peuvent partir dans la sauvegarde Google du téléphone | `allowBackup="true"` sans règle | manifeste | décision du 23/12/2026 : comme Popote, rien dans le nuage, copie directe entre téléphones gardée | petit |
 | A61 | La recherche OpenFoodFacts ne peut pas être coupée | aucun réglage. Partent : code-barres, version de Kalos, adresse IP, après un scan inconnu | lu | un interrupteur dans Paramètres, avec une phrase qui dit ce qui part | petit |
 | A62 | Un build d'essai peut remplacer la vraie app et ses données | le debug porte le même identifiant que la version publiée (incident du 25/10) | lu | `applicationIdSuffix = ".debug"`, déjà en place dans Dromos et Brut. Ne protège pas du module `:baselineprofile` | petit |
+| A77 — Done v4.4.2 | Taper une charge l'ajoute à l'ancienne : 5 sur 61,25 donne 61,255 | le toucher qui ouvre le champ place aussi le curseur, juste après la sélection (`KalosNumberField.kt`, et deux copies du même code) | reproduit sur trois champs, le 24/12/2026, pendant le lot 2 ; test `KalosNumberFieldTest` | ignorer ce premier déplacement ; un seul champ commun | petit |
 
 ### Low
 
 | # | Constat |
 |---|---|
 | A63 | Écrans vides affichés 2 à 5 images avant les données (« Aucun repas », « 0 séance ») : filmé sur quatre écrans, dix concernés d'après le code ; faux titre « Séance libre » à l'ouverture d'un récapitulatif |
-| A64 | Enregistrement de séance échoué : chronomètre figé. Constructeur, éditeur de programme, activité libre : plantage si la base échoue (disque plein) |
-| A65 | « Terminer » dans les 0,4 s qui suivent une sauvegarde automatique laisse une séance fantôme à reprendre ; une saisie suivie d'un retour immédiat n'est pas gardée |
+| A64 | Enregistrement de séance échoué : chronomètre figé (Done v4.4.2). Constructeur, éditeur de programme, activité libre : plantage si la base échoue (disque plein) |
+| A65 — Done v4.4.2 | « Terminer » dans les 0,4 s qui suivent une sauvegarde automatique laisse une séance fantôme à reprendre ; une saisie suivie d'un retour immédiat n'est pas gardée |
 | A66 | Tous les programmes supprimés : « Full Body » revient au lancement suivant |
 | A67 | Programme rempli depuis l'éditeur de séance : « 0 j/sem. · 1 séance liée » |
 | A68 | Eau : « 0,5 » ferme la fenêtre sans rien dire, 99 999 ml accepté. Résumé copié tronqué quand l'écran arrondit (1 757 contre 1 758) |

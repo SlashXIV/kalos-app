@@ -18,4 +18,4 @@ data class ExerciseReference(
 )
 
 /** A single completed set, for the in-session recent-history line. */
-data class SetSummary(val reps: Int, val weightKg: Float)
+data class SetSummary(val reps: Int, val weightKg: Float, val durationSecs: Int = 0)

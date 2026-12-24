@@ -110,14 +110,14 @@ interface WorkoutLogDao {
     """)
     suspend fun getLastSessionTopWeight(exerciseId: Long): Float?
 
-    data class LastSessionSetRow(val setNumber: Int, val reps: Int, val weightKg: Float)
+    data class LastSessionSetRow(val setNumber: Int, val reps: Int, val weightKg: Float, val durationSecs: Int)
 
     // All completed sets of the most recent finished session containing this exercise,
     // ordered by set number. Same "most recent session" subquery as getLastSessionTopWeight
     // so the detail line stays consistent with the "Dernière séance" top-weight figure.
     // In-session memory aid: what reps × weight were done last time.
     @Query("""
-        SELECT wls.setNumber AS setNumber, wls.reps AS reps, wls.weightKg AS weightKg
+        SELECT wls.setNumber AS setNumber, wls.reps AS reps, wls.weightKg AS weightKg, wls.durationSecs AS durationSecs
         FROM workout_log_set wls
         JOIN workout_log_exercise wle ON wls.logExerciseId = wle.id
         WHERE wle.exerciseId = :exerciseId

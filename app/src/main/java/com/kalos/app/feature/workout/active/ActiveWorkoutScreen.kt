@@ -36,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
@@ -54,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -63,9 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,10 +77,13 @@ import com.kalos.app.core.ui.component.Graduation
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosNumberField
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.motion.RollingDigits
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.formatElapsedSince
+import com.kalos.app.core.ui.util.formatSecsAsDuration
+import com.kalos.app.core.ui.util.toDurationInput
 import com.kalos.app.feature.workout.formatClock
 import com.kalos.app.navigation.Screen
 import kotlin.math.cos
@@ -102,6 +101,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
+
+/** Le récapitulatif prend la place de la séance : en sortir ramène là d'où elle a été lancée. */
+internal fun NavController.openWorkoutSummary(logId: Long) = navigate(Screen.WorkoutSummary.route(logId)) {
+    popUpTo(Screen.ActiveWorkout.route) { inclusive = true }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,9 +163,7 @@ fun ActiveWorkoutScreen(
 
     LaunchedEffect(state.savedLogId) {
         if (state.savedLogId != null) {
-            navController.navigate(Screen.WorkoutSummary.route(state.savedLogId!!)) {
-                popUpTo(Screen.Workout.route)
-            }
+            navController.openWorkoutSummary(state.savedLogId!!)
         }
     }
 
@@ -244,7 +246,7 @@ fun ActiveWorkoutScreen(
     if (state.resumeAvailable) {
         val timeLabel = formatElapsedSince(state.resumeStartedAt)
         AlertDialog(
-            onDismissRequest = {},
+            onDismissRequest = { navController.popBackStack() },  // ni reprendre ni effacer
             title = { Text(stringResource(R.string.training_in_progress)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -359,7 +361,10 @@ private fun ActiveContent(
         if (ep.status == ExerciseStatus.SKIPPED) {
             KalosCard(Modifier.padding(16.dp)) {
                 Text(
-                    stringResource(R.string.training_exercise_skipped),
+                    stringResource(
+                        if (ep.sets.any { it.isCompleted }) R.string.training_exercise_skipped_kept
+                        else R.string.training_exercise_skipped,
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -388,10 +393,10 @@ private fun ActiveContent(
                     onWeightChange = { viewModel.onWeightChange(exIdx, setIdx, it) },
                     onDurationChange = { viewModel.onDurationChange(exIdx, setIdx, it) },
                     onToggleComplete = {
-                        val validating = !si.isCompleted
-                        viewModel.toggleSetCompleted(exIdx, setIdx)
                         // Le repos vient d'être lancé de façon synchrone : sa durée est déjà dans l'état.
-                        if (validating) onSetValidated(setIdx + 1, viewModel.state.value.restTotalSecs)
+                        if (viewModel.toggleSetCompleted(exIdx, setIdx)) {
+                            onSetValidated(setIdx + 1, viewModel.state.value.restTotalSecs)
+                        }
                     },
                     onRemove = if (ep.sets.size > 1) {
                         { viewModel.removeSet(exIdx, setIdx) }
@@ -432,7 +437,10 @@ private fun ExerciseReferenceBlock(ep: ExerciseProgress, ref: ExerciseReference?
             )
             // Détail de la dernière séance : une ligne discrète, défilable si longue.
             if (ref.lastSessionSets.isNotEmpty()) {
-                val detail = ref.lastSessionSets.joinToString(" · ") { s -> "${s.reps}×${formatKg(s.weightKg)}" }
+                val detail = ref.lastSessionSets.joinToString(" · ") { s ->
+                    if (mode == ExerciseTrackingMode.REPS_WEIGHT) "${s.reps}×${formatKg(s.weightKg)}"
+                    else "${formatSecsAsDuration(s.durationSecs).ifEmpty { "—" }} @ ${formatKg(s.weightKg)}"
+                }
                 Text(
                     stringResource(R.string.training_ref_last_sets, detail),
                     style = KalosTheme.type.metricSmall,
@@ -525,23 +533,6 @@ private fun SetRow(
     onToggleComplete: () -> Unit,
     onRemove: (() -> Unit)?,
 ) {
-    // TextFieldValue is kept locally so we can control selection (select-all on focus).
-    // LaunchedEffect syncs back if the ViewModel changes the value externally (undo, reset…)
-    // without interfering with the cursor during normal typing.
-    var weightValue by remember { mutableStateOf(TextFieldValue(set.weight, TextRange(set.weight.length))) }
-    var repsValue   by remember { mutableStateOf(TextFieldValue(set.reps,   TextRange(set.reps.length)))  }
-    var durationValue by remember { mutableStateOf(TextFieldValue(set.duration, TextRange(set.duration.length))) }
-
-    LaunchedEffect(set.weight) {
-        if (weightValue.text != set.weight) weightValue = TextFieldValue(set.weight, TextRange(set.weight.length))
-    }
-    LaunchedEffect(set.reps) {
-        if (repsValue.text != set.reps) repsValue = TextFieldValue(set.reps, TextRange(set.reps.length))
-    }
-    LaunchedEffect(set.duration) {
-        if (durationValue.text != set.duration) durationValue = TextFieldValue(set.duration, TextRange(set.duration.length))
-    }
-
     val showReps = trackingMode == ExerciseTrackingMode.REPS_WEIGHT
     val showWeight = trackingMode == ExerciseTrackingMode.REPS_WEIGHT ||
         trackingMode == ExerciseTrackingMode.DURATION_WEIGHT
@@ -564,55 +555,30 @@ private fun SetRow(
             color = if (set.isCompleted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (showWeight) {
-            OutlinedTextField(
-                value = weightValue,
-                onValueChange = { tv -> weightValue = tv; onWeightChange(tv.text) },
-                modifier = Modifier
-                    .weight(1.5f)
-                    .semantics { contentDescription = weightLabel }
-                    .onFocusChanged { fs ->
-                        if (fs.isFocused)
-                            weightValue = weightValue.copy(selection = TextRange(0, weightValue.text.length))
-                    },
-                textStyle = metric,
+            KalosNumberField(
+                value = set.weight,
+                onValueChange = onWeightChange,
+                modifier = Modifier.weight(1.5f).semantics { contentDescription = weightLabel },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
+                isError = !set.isReadable,
                 placeholder = { Text("0", style = metric) },
             )
         }
         if (showReps) {
-            OutlinedTextField(
-                value = repsValue,
-                onValueChange = { tv -> repsValue = tv; onRepsChange(tv.text) },
-                modifier = Modifier
-                    .weight(1.5f)
-                    .semantics { contentDescription = repsLabel }
-                    .onFocusChanged { fs ->
-                        if (fs.isFocused)
-                            repsValue = repsValue.copy(selection = TextRange(0, repsValue.text.length))
-                    },
-                textStyle = metric,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
+            KalosNumberField(
+                value = set.reps,
+                onValueChange = onRepsChange,
+                modifier = Modifier.weight(1.5f).semantics { contentDescription = repsLabel },
                 placeholder = { Text("0", style = metric) },
             )
         }
         if (showDuration) {
             // For DURATION-only mode the field takes the full row; for DURATION_WEIGHT it shares
             // the row with the weight field at the same weight ratio.
-            OutlinedTextField(
-                value = durationValue,
-                onValueChange = { tv -> durationValue = tv; onDurationChange(tv.text) },
-                modifier = Modifier
-                    .weight(if (showWeight) 1.5f else 3f)
-                    .semantics { contentDescription = durationLabel }
-                    .onFocusChanged { fs ->
-                        if (fs.isFocused)
-                            durationValue = durationValue.copy(selection = TextRange(0, durationValue.text.length))
-                    },
-                textStyle = metric,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
+            KalosNumberField(
+                value = set.duration,
+                onValueChange = { onDurationChange(it.toDurationInput()) },
+                modifier = Modifier.weight(if (showWeight) 1.5f else 3f).semantics { contentDescription = durationLabel },
                 placeholder = { Text("0:00", style = metric) },
             )
         }

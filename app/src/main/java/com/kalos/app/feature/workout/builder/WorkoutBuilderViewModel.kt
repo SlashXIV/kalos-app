@@ -3,6 +3,8 @@ package com.kalos.app.feature.workout.builder
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kalos.app.core.domain.model.Exercise
+import com.kalos.app.core.domain.model.ProgramWorkout
+import com.kalos.app.core.domain.model.TEMPLATE_SETS
 import com.kalos.app.core.domain.model.TemplateExercise
 import com.kalos.app.core.domain.model.TrainingProgram
 import com.kalos.app.core.domain.model.WorkoutTemplate
@@ -25,7 +27,14 @@ data class BuilderUiState(
     val availablePrograms: List<TrainingProgram> = emptyList(),
     val selectedProgramId: Long? = null,
     val selectedDayOfWeek: Int? = null,
-)
+    /** The day being edited, as stored. */
+    val originalLink: ProgramWorkout? = null,
+    /** The template's other days in that same program: shown, never changed from here. */
+    val otherDays: List<Int> = emptyList(),
+) {
+    val isDayMissing: Boolean get() = selectedProgramId != null && selectedDayOfWeek == null
+    val canSave: Boolean get() = name.isNotBlank() && !isDayMissing && !isSaving
+}
 
 @HiltViewModel
 class WorkoutBuilderViewModel @Inject constructor(
@@ -37,7 +46,6 @@ class WorkoutBuilderViewModel @Inject constructor(
     private val _state = MutableStateFlow(BuilderUiState())
     val state: StateFlow<BuilderUiState> = _state
     private var editingTemplateId: Long = -1
-    private var originalLinkProgramId: Long? = null
 
     init {
         viewModelScope.launch {
@@ -67,8 +75,14 @@ class WorkoutBuilderViewModel @Inject constructor(
             val links = programRepository.getLinksForTemplate(id)
             val first = links.firstOrNull()
             if (first != null) {
-                originalLinkProgramId = first.programId
-                _state.update { it.copy(selectedProgramId = first.programId, selectedDayOfWeek = first.dayOfWeek) }
+                _state.update {
+                    it.copy(
+                        selectedProgramId = first.programId,
+                        selectedDayOfWeek = first.dayOfWeek,
+                        originalLink = first,
+                        otherDays = (links - first).filter { l -> l.programId == first.programId }.map { l -> l.dayOfWeek }.sorted(),
+                    )
+                }
             }
         }
     }
@@ -78,7 +92,8 @@ class WorkoutBuilderViewModel @Inject constructor(
     fun onDurationChange(v: String) = _state.update { it.copy(estimatedDuration = v) }
 
     fun onProgramSelected(programId: Long?) {
-        _state.update { it.copy(selectedProgramId = programId, selectedDayOfWeek = null) }
+        // Le même programme touché à nouveau garde son jour.
+        _state.update { if (it.selectedProgramId == programId) it else it.copy(selectedProgramId = programId, selectedDayOfWeek = null) }
     }
 
     fun onDaySelected(day: Int?) {
@@ -123,14 +138,14 @@ class WorkoutBuilderViewModel @Inject constructor(
     fun updateExerciseParams(index: Int, sets: Int, reps: Int) {
         _state.update { state ->
             state.copy(exercises = state.exercises.mapIndexed { i, te ->
-                if (i == index) te.copy(defaultSets = sets, defaultReps = reps) else te
+                if (i == index) te.copy(defaultSets = sets.coerceIn(TEMPLATE_SETS), defaultReps = reps.coerceIn(1, 999)) else te
             })
         }
     }
 
     fun save() {
         val s = _state.value
-        if (s.name.isBlank()) return
+        if (!s.canSave) return
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             val id = workoutRepository.saveTemplate(
@@ -142,12 +157,13 @@ class WorkoutBuilderViewModel @Inject constructor(
                     exercises = s.exercises,
                 )
             )
+            val link = s.originalLink
             val newProgramId = s.selectedProgramId
             val newDay = s.selectedDayOfWeek
-            if (newProgramId != null && newDay != null) {
-                programRepository.linkTemplate(id, newProgramId, newDay)
-            } else if (originalLinkProgramId != null) {
-                programRepository.unlinkTemplate(id, originalLinkProgramId!!)
+            when {
+                newProgramId == link?.programId && newDay == link?.dayOfWeek -> Unit  // rien à déplacer
+                newProgramId != null && newDay != null -> programRepository.linkTemplate(id, newProgramId, newDay, from = link)
+                link != null -> programRepository.unlinkTemplate(id, link.programId)
             }
             _state.update { it.copy(isSaving = false, savedId = id) }
         }

@@ -9,14 +9,16 @@ import com.kalos.app.core.data.WorkoutDraft
 import com.kalos.app.core.domain.model.*
 import com.kalos.app.core.domain.repository.WorkoutRepository
 import com.kalos.app.core.ui.util.parseDurationToSecs
+import com.kalos.app.core.ui.util.parseWeightInput
+import com.kalos.app.core.ui.util.toDecimalInput
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Inject
-import com.kalos.app.core.ui.util.parseDecimal
 import com.kalos.app.R
 import androidx.annotation.StringRes
 import android.util.Log
@@ -26,7 +28,10 @@ data class SetInput(
     val weight: String = "",
     val duration: String = "",  // "mm:ss" — empty for REPS_WEIGHT exercises
     val isCompleted: Boolean = false,
-)
+) {
+    /** Faux pour « 82,,5 » : une telle charge ne doit être ni validée ni enregistrée à 0. */
+    val isReadable: Boolean get() = weight.parseWeightInput() != null
+}
 
 data class ExerciseProgress(
     val templateExercise: TemplateExercise,
@@ -35,6 +40,31 @@ data class ExerciseProgress(
     val originalExerciseName: String = "",
     val originalTemplateExercise: TemplateExercise? = null, // in-memory only, not persisted to draft
     val originalSets: List<SetInput> = emptyList(),         // in-memory only
+) {
+    /** Le statut sans « passé », retrouvé même après une reprise : un exercice ajouté n'a pas d'id de modèle. */
+    val statusUnlessSkipped: ExerciseStatus get() = when {
+        originalExerciseName.isNotBlank() -> ExerciseStatus.REPLACED
+        templateExercise.id == 0L -> ExerciseStatus.ADDED
+        else -> ExerciseStatus.PLANNED
+    }
+}
+
+/** Séries de départ d'un exercice. Les bornes protègent des modèles enregistrés avant la 4.4.2 (−1 série). */
+private fun freshSets(te: TemplateExercise): List<SetInput> = List(te.defaultSets.coerceIn(TEMPLATE_SETS)) {
+    SetInput(
+        reps = if (te.exercise.trackingMode == ExerciseTrackingMode.REPS_WEIGHT) te.defaultReps.toString() else "",
+        weight = if (te.defaultWeightKg > 0f) te.defaultWeightKg.toDecimalInput() else "",
+    )
+}
+
+/** N'enregistre que ce que l'écran montre pour ce mode : pas de répétitions pour un exercice en durée. */
+private fun SetInput.toWorkoutSet(number: Int, mode: ExerciseTrackingMode) = WorkoutSet(
+    id = 0, logExerciseId = 0,  // logExerciseId assigned inside the transaction
+    setNumber = number,
+    reps = if (mode == ExerciseTrackingMode.REPS_WEIGHT) reps.toIntOrNull() ?: 0 else 0,
+    weightKg = if (mode == ExerciseTrackingMode.DURATION) 0f else weight.parseWeightInput() ?: 0f,
+    durationSecs = if (mode == ExerciseTrackingMode.REPS_WEIGHT) 0 else parseDurationToSecs(duration) ?: 0,
+    isCompleted = isCompleted,
 )
 
 data class ActiveWorkoutUiState(
@@ -88,22 +118,25 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     private var timerJob: Job? = null
     private var restJob: Job? = null
-    private var loadedTemplateId: Long = -2L
-    private var workoutStartTime: Long = 0L
+    private var requestedTemplateId: Long = -2L  // celle de l'écran ouvert
+    private var loadedTemplateId: Long = -2L     // celle de la séance en cours, autre si l'on reprend un brouillon
+    private var workoutStartTime: Long = 0L      // décalé à la reprise, pour ne pas compter la pause
+    private var realStartTime: Long = 0L         // jamais décalé : c'est lui qui date la séance
     private var restStartedAt: Long = 0L
     private var restDurationSecs: Int = 0
 
     init {
         viewModelScope.launch {
             _state
-                .filter { !it.isLoading && !it.isSaving && it.savedLogId == null && !it.resumeAvailable }
+                .filter(::isOpen)
                 // Timers tick every 0.5–1 s and are rebuilt from timestamps on resume: drop them so
                 // only real edits trigger a save, plus a 30 s heartbeat that keeps lastSavedAt fresh
                 // for the idle-gap rule (5 min threshold).
                 .map(::draftSaveKey)
                 .distinctUntilChanged()
                 .debounce(400)
-                .collect { s -> persistDraft(s) }
+                // Relu ici : « Terminer » a pu effacer le brouillon pendant les 400 ms d'attente.
+                .collect { if (isOpen(_state.value)) persistDraft(_state.value) }
         }
         // Load the historical reference (PR + last session) for every exercise present,
         // re-running when the exercise set changes (handles add / replace mid-session).
@@ -124,38 +157,38 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
+    private fun isOpen(s: ActiveWorkoutUiState) =
+        !s.isLoading && !s.isSaving && s.savedLogId == null && !s.resumeAvailable
+
     fun loadTemplate(id: Long) {
-        if (loadedTemplateId == id) return
-        loadedTemplateId = id
+        if (requestedTemplateId == id) return
+        requestedTemplateId = id
         viewModelScope.launch {
             val draft = store.load()
-            when {
-                draft != null && draft.templateId == id -> {
-                    // Staleness is measured from the last activity (auto-save), not the
-                    // session start — a draft resumed then re-paused ages from its last touch.
-                    val reference = if (draft.lastSavedAt > 0) draft.lastSavedAt else draft.startedAt
-                    val isStale = System.currentTimeMillis() - reference > ActiveWorkoutStore.EXPIRY_MS
-                    _state.update {
-                        it.copy(
-                            templateName = draft.templateName,
-                            resumeAvailable = true,
-                            resumeStartedAt = draft.startedAt,
-                            resumeIsStale = isStale,
-                            isLoading = false,
-                        )
-                    }
-                }
-                draft != null -> {
-                    store.clear()
-                    startFresh(id)
-                }
-                else -> startFresh(id)
+            if (draft == null) {
+                startFresh(id)
+                return@launch
+            }
+            // Le brouillon d'une autre séance est proposé aussi : jamais effacé sans demander.
+            // Staleness is measured from the last activity (auto-save), not the
+            // session start — a draft resumed then re-paused ages from its last touch.
+            val reference = if (draft.lastSavedAt > 0) draft.lastSavedAt else draft.startedAt
+            _state.update {
+                it.copy(
+                    templateName = draft.templateName,
+                    resumeAvailable = true,
+                    resumeStartedAt = draft.realStart,
+                    resumeIsStale = System.currentTimeMillis() - reference > ActiveWorkoutStore.EXPIRY_MS,
+                    isLoading = false,
+                )
             }
         }
     }
 
     fun resumeDraft() {
         val draft = store.load() ?: return
+        loadedTemplateId = draft.templateId
+        realStartTime = draft.realStart
         // Exclude the idle gap (time between the last auto-save and now) from the
         // session duration: a séance paused 19h must not be recorded as a 19h séance.
         // Short gaps (< 5 min — process death mid-workout, quick app switch) still count
@@ -218,26 +251,18 @@ class ActiveWorkoutViewModel @Inject constructor(
         store.clear()
         viewModelScope.launch {
             _state.update { it.copy(resumeAvailable = false, isLoading = true) }
-            startFresh(loadedTemplateId)
+            startFresh(requestedTemplateId)
         }
     }
 
     private suspend fun startFresh(id: Long) {
+        loadedTemplateId = id
         workoutStartTime = System.currentTimeMillis()
+        realStartTime = workoutStartTime
         if (id > 0) {
             val template = workoutRepository.getTemplate(id)
             if (template != null) {
-                val exercises = template.exercises.map { te ->
-                    ExerciseProgress(
-                        templateExercise = te,
-                        sets = List(te.defaultSets) {
-                            SetInput(
-                                reps = te.defaultReps.toString(),
-                                weight = if (te.defaultWeightKg > 0f) te.defaultWeightKg.toString() else "",
-                            )
-                        },
-                    )
-                }
+                val exercises = template.exercises.map { ExerciseProgress(templateExercise = it, sets = freshSets(it)) }
                 _state.update { it.copy(templateName = template.name, exercises = exercises, isLoading = false) }
             } else {
                 _state.update { it.copy(templateName = "", isLoading = false) }
@@ -297,7 +322,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         _state.update { s ->
             val exercises = s.exercises.toMutableList()
             val ep = exercises.getOrNull(exIndex) ?: return@update s
-            exercises[exIndex] = ep.copy(status = ExerciseStatus.SKIPPED, sets = emptyList())
+            exercises[exIndex] = ep.copy(status = ExerciseStatus.SKIPPED)
             val nextIndex = if (exIndex < exercises.size - 1) exIndex + 1 else exIndex
             s.copy(exercises = exercises, currentExIndex = nextIndex)
         }
@@ -307,14 +332,10 @@ class ActiveWorkoutViewModel @Inject constructor(
         _state.update { s ->
             val exercises = s.exercises.toMutableList()
             val ep = exercises.getOrNull(exIndex) ?: return@update s
-            val te = ep.templateExercise
-            val restoredSets = List(te.defaultSets) {
-                SetInput(
-                    reps = te.defaultReps.toString(),
-                    weight = if (te.defaultWeightKg > 0f) te.defaultWeightKg.toString() else "",
-                )
-            }
-            exercises[exIndex] = ep.copy(status = ExerciseStatus.PLANNED, sets = restoredSets)
+            exercises[exIndex] = ep.copy(
+                status = ep.statusUnlessSkipped,
+                sets = ep.sets.ifEmpty { freshSets(ep.templateExercise) },  // brouillon d'avant la 4.4.2
+            )
             s.copy(exercises = exercises)
         }
     }
@@ -369,12 +390,9 @@ class ActiveWorkoutViewModel @Inject constructor(
             val exercises = s.exercises.toMutableList()
             val ep = exercises.getOrNull(exIndex) ?: return@update s
             val newTe = ep.templateExercise.copy(exercise = newExercise, defaultWeightKg = 0f)
-            val newSets = List(ep.templateExercise.defaultSets) {
-                SetInput(reps = ep.templateExercise.defaultReps.toString(), weight = "")
-            }
             exercises[exIndex] = ExerciseProgress(
                 templateExercise = newTe,
-                sets = newSets,
+                sets = freshSets(newTe),
                 status = ExerciseStatus.REPLACED,
                 originalExerciseName = ep.originalExerciseName.ifBlank { ep.templateExercise.exercise.name },
                 originalTemplateExercise = ep.originalTemplateExercise ?: ep.templateExercise,
@@ -389,14 +407,8 @@ class ActiveWorkoutViewModel @Inject constructor(
             val exercises = s.exercises.toMutableList()
             val ep = exercises.getOrNull(exIndex) ?: return@update s
             val origTe = ep.originalTemplateExercise ?: return@update s
-            exercises[exIndex] = ep.copy(
-                templateExercise = origTe,
-                sets = ep.originalSets,
-                status = ExerciseStatus.PLANNED,
-                originalExerciseName = "",
-                originalTemplateExercise = null,
-                originalSets = emptyList(),
-            )
+            val original = ExerciseProgress(templateExercise = origTe, sets = ep.originalSets)
+            exercises[exIndex] = original.copy(status = original.statusUnlessSkipped)
             s.copy(exercises = exercises)
         }
     }
@@ -416,7 +428,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             )
             val newEp = ExerciseProgress(
                 templateExercise = newTe,
-                sets = List(3) { SetInput(reps = "10", weight = "") },
+                sets = freshSets(newTe),
                 status = ExerciseStatus.ADDED,
             )
             // Don't change currentExIndex here: ScrollableTabRow's SubcomposeLayout measures
@@ -437,20 +449,21 @@ class ActiveWorkoutViewModel @Inject constructor(
         updateSet(exIndex, setIndex) { it.copy(weight = value) }
 
     fun onDurationChange(exIndex: Int, setIndex: Int, value: String) =
-        // Keep only digits and a single ':'. Tolerates intermediate states while typing.
-        updateSet(exIndex, setIndex) {
-            val cleaned = value.filter { c -> c.isDigit() || c == ':' }
-            it.copy(duration = cleaned)
-        }
+        updateSet(exIndex, setIndex) { it.copy(duration = value) }
 
-    fun toggleSetCompleted(exIndex: Int, setIndex: Int) {
-        val wasCompleted = _state.value.exercises.getOrNull(exIndex)
-            ?.sets?.getOrNull(setIndex)?.isCompleted ?: return
-        updateSet(exIndex, setIndex) { it.copy(isCompleted = !wasCompleted) }
-        if (!wasCompleted) {
+    /** Vrai si la série vient d'être validée ; une charge illisible est refusée avec un message. */
+    fun toggleSetCompleted(exIndex: Int, setIndex: Int): Boolean {
+        val set = _state.value.exercises.getOrNull(exIndex)?.sets?.getOrNull(setIndex) ?: return false
+        if (!set.isCompleted && !set.isReadable) {
+            _state.update { it.copy(errorMessage = R.string.error_set_unreadable) }
+            return false
+        }
+        updateSet(exIndex, setIndex) { it.copy(isCompleted = !set.isCompleted) }
+        if (!set.isCompleted) {
             val restSecs = _state.value.exercises[exIndex].templateExercise.restSeconds
             startRest(if (restSecs > 0) restSecs else 90)
         }
+        return !set.isCompleted
     }
 
     private fun updateSet(exIndex: Int, setIndex: Int, transform: (SetInput) -> SetInput) {
@@ -490,29 +503,24 @@ class ActiveWorkoutViewModel @Inject constructor(
     // ── Finish ───────────────────────────────────────────────────────────────
 
     fun finish() {
-        timerJob?.cancel()
-        restJob?.cancel()
         val s = _state.value
+        val unreadable = s.exercises.indexOfFirst { ep -> ep.sets.any { it.isCompleted && !it.isReadable } }
+        if (unreadable >= 0) {
+            _state.update { it.copy(currentExIndex = unreadable, errorMessage = R.string.error_set_unreadable) }
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
             runCatching {
                 val logExercises = s.exercises.mapIndexed { i, ep ->
-                    val sets = ep.sets.mapIndexed { setIdx, si ->
-                        WorkoutSet(
-                            id = 0, logExerciseId = 0,  // logExerciseId assigned inside the transaction
-                            setNumber = setIdx + 1,
-                            reps = si.reps.toIntOrNull() ?: 0,
-                            weightKg = si.weight.parseDecimal() ?: 0f,
-                            durationSecs = parseDurationToSecs(si.duration) ?: 0,
-                            isCompleted = si.isCompleted,
-                        )
-                    }
+                    val mode = ep.templateExercise.exercise.trackingMode
                     LogExercise(
                         id = 0, logId = 0,
                         exercise = ep.templateExercise.exercise,
                         orderIndex = i,
-                        sets = sets,
-                        status = ep.status,
+                        sets = ep.sets.mapIndexed { setIdx, si -> si.toWorkoutSet(setIdx + 1, mode) },
+                        // Un exercice passé n'enregistre aucune série : celui qui en a de validées n'est pas « passé ».
+                        status = if (ep.sets.any { it.isCompleted }) ep.statusUnlessSkipped else ep.status,
                         replacedExerciseName = ep.originalExerciseName,
                     )
                 }
@@ -521,14 +529,16 @@ class ActiveWorkoutViewModel @Inject constructor(
                         id = 0,
                         templateId = if (loadedTemplateId > 0) loadedTemplateId else null,
                         templateName = s.templateName,
-                        date = LocalDate.now().toString(),
-                        startedAt = workoutStartTime,
+                        date = Instant.ofEpochMilli(realStartTime).atZone(ZoneId.systemDefault()).toLocalDate().toString(),
+                        startedAt = realStartTime,
                         exercises = logExercises,
                     ),
-                    durationSecs = s.elapsedSecs.toLong(),
+                    durationSecs = (System.currentTimeMillis() - workoutStartTime) / 1000,
                 )
             }
                 .onSuccess { logId ->
+                    timerJob?.cancel()
+                    restJob?.cancel()
                     // Only clear the draft after a confirmed write.
                     store.clear()
                     _state.update { it.copy(isSaving = false, savedLogId = logId) }
@@ -575,6 +585,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                 templateId = loadedTemplateId,
                 templateName = s.templateName,
                 startedAt = workoutStartTime,
+                realStartedAt = realStartTime,
                 lastSavedAt = System.currentTimeMillis(),
                 currentExIndex = s.currentExIndex,
                 restStartedAt = if (s.isResting) restStartedAt else null,
@@ -585,6 +596,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        if (isOpen(_state.value)) persistDraft(_state.value)  // la dernière saisie, avant ses 400 ms d'attente
         timerJob?.cancel()
         restJob?.cancel()
     }

@@ -44,7 +44,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
+import com.kalos.app.core.domain.model.ExerciseTrackingMode
 import com.kalos.app.core.domain.model.WorkoutLog
+import com.kalos.app.core.domain.model.WorkoutSet
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.KalosCard
 import com.kalos.app.core.ui.component.MeSeriesChart
@@ -52,6 +54,8 @@ import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.formatKg
+import com.kalos.app.core.ui.util.formatSecsAsDuration
 import com.kalos.app.feature.workout.logDateShort
 import com.kalos.app.feature.workout.trainingDuration
 import com.kalos.app.navigation.Screen
@@ -266,7 +270,7 @@ private fun formatDurationPlain(secs: Long): String {
 }
 
 // texte-technique : historique copié dans le presse-papiers, au format texte brut.
-private fun buildWorkoutClipboard(logs: List<WorkoutLog>): String {
+internal fun buildWorkoutClipboard(logs: List<WorkoutLog>): String {
     val recent = logs.take(10)
     val headerDate = LocalDate.now()
         .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH))
@@ -287,10 +291,15 @@ private fun buildWorkoutClipboard(logs: List<WorkoutLog>): String {
         for (le in log.exercises) {
             val done = le.sets.filter { it.isCompleted }
             if (done.isEmpty()) continue
-            val best = done.maxByOrNull { it.weightKg } ?: continue
-            val wStr = if (best.weightKg == best.weightKg.toLong().toFloat())
-                "${best.weightKg.toLong()} kg" else "%.1f kg".format(best.weightKg)
-            sb.appendLine("  ${le.exercise.name.take(26).padEnd(26)}   ${done.size} × ${best.reps} @ $wStr")
+            val byWeight = compareBy<WorkoutSet>({ it.weightKg }, { it.durationSecs })
+            val best = done.maxWithOrNull(byWeight) ?: continue
+            val duration = formatSecsAsDuration(best.durationSecs).ifEmpty { "—" }
+            val detail = when (le.exercise.trackingMode) {
+                ExerciseTrackingMode.REPS_WEIGHT -> "${best.reps} @ ${formatKg(best.weightKg)} kg"
+                ExerciseTrackingMode.DURATION -> duration
+                ExerciseTrackingMode.DURATION_WEIGHT -> "$duration @ ${formatKg(best.weightKg)} kg"
+            }
+            sb.appendLine("  ${le.exercise.name.take(26).padEnd(26)}   ${done.size} × $detail")
         }
     }
 

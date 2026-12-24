@@ -225,7 +225,7 @@ class WorkoutRepositoryImpl @Inject constructor(
             prKg = pr,
             lastSessionTopKg = logDao.getLastSessionTopWeight(exerciseId),
             lastSessionSets = logDao.getLastSessionSets(exerciseId)
-                .map { SetSummary(reps = it.reps, weightKg = it.weightKg) },
+                .map { SetSummary(it.reps, it.weightKg, it.durationSecs) },
         )
     }
 

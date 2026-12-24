@@ -121,6 +121,9 @@
     <string name="training_link_program_empty">Aucun programme disponible : créez-en un dans l’onglet Programmes</string>
     <string name="training_pick_day">Choisir le jour</string>
     <string name="training_day_of_week">Jour de la semaine</string>
+    <string name="training_day_missing">Choisissez un jour pour pouvoir enregistrer</string>
+    <string name="training_day_taken">« %1$s » est prévue ce jour-là : elle sera remplacée</string>
+    <string name="training_other_days">Aussi prévue dans « %1$s » : %2$s. Ces jours ne changent pas.</string>
 
     <!-- Catalogue -->
     <string name="training_add_exercise">Ajouter un exercice</string>
@@ -170,8 +173,9 @@
     <string name="training_replaces">Remplace : %1$s</string>
     <string name="training_skip_exercise">Passer</string>
     <string name="training_exercise_skipped">Exercice passé</string>
+    <string name="training_exercise_skipped_kept">Exercice passé. Les séries déjà validées seront enregistrées.</string>
     <string name="training_off_program">Hors programme</string>
-    <string name="training_resume_body">Une séance non terminée a été trouvée (%1$s), démarrée %2$s.</string>
+    <string name="training_resume_body">Une séance non terminée a été trouvée (%1$s), démarrée %2$s. En commencer une nouvelle effacera ses séries.</string>
     <string name="training_resume_stale">Cette séance date de plus de 24 h. Elle est peut-être obsolète.</string>
     <string name="training_ref_pr">Record %1$s kg</string>
     <string name="training_ref_last">Dernière séance %1$s kg</string>
@@ -199,7 +203,6 @@
     <string name="training_exercises_detail">Détail des exercices</string>
     <string name="training_exercises">Exercices</string>
     <string name="training_no_completed_set">Aucune série terminée</string>
-    <string name="training_back_to_workouts">Retour aux séances</string>
     <string name="training_stat_duration">Durée</string>
     <string name="training_stat_volume">Volume</string>
     <string name="training_stat_sets">Séries</string>

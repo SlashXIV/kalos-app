@@ -71,7 +71,7 @@ class ProgramRepositoryImpl @Inject constructor(
         val id = dao.upsert(TrainingProgramEntity(
             id = program.id, name = program.name, description = program.description,
             durationWeeks = program.durationWeeks, daysPerWeek = program.daysPerWeek,
-            isActive = program.isActive, isCustom = program.isCustom))
+            isActive = program.isActive, isCustom = program.isCustom, createdAt = program.createdAt))
             .let { if (program.id > 0) program.id else it }
         dao.deleteAllWorkoutsForProgram(id)
         program.workouts.forEach { pw ->
@@ -92,10 +92,10 @@ class ProgramRepositoryImpl @Inject constructor(
         dao.activate(id)
     }
 
-    override suspend fun linkTemplate(templateId: Long, programId: Long, dayOfWeek: Int) {
+    override suspend fun linkTemplate(templateId: Long, programId: Long, dayOfWeek: Int, from: ProgramWorkout?) {
         database.withTransaction {
+            from?.let { dao.deleteWorkout(it.programId, it.dayOfWeek, templateId) }
             dao.deleteWorkoutByProgramAndDay(programId, dayOfWeek)
-            dao.deleteWorkoutByProgramAndTemplate(programId, templateId)
             dao.upsertWorkout(
                 ProgramWorkoutEntity(
                     programId = programId,

@@ -1,6 +1,6 @@
 # Roadmap
 
-> Last updated: v4.4.1 — 24 December 2026
+> Last updated: v4.4.2 — 24 December 2026
 >
 > The June 2026 UX review cycle (18 findings, 3 waves: v3.10.1 / v3.11.0 / v3.12.0) is fully closed. No pending UX backlog.
 
@@ -10,12 +10,12 @@ Priorities are based on user impact relative to implementation effort. The list 
 
 ## Lots proposés — audit du 24 December 2026
 
-> Arbitrés le 24 December 2026. Constats, preuves et corrections : `docs/TECHNICAL_AUDIT.md` (A24 à A76).
+> Arbitrés le 24 December 2026. Constats, preuves et corrections : `docs/TECHNICAL_AUDIT.md` (A24 à A77).
 
 | Lot | Version | Contenu | Statut | Priorité | Effort |
 |---|---|---|---|---|---|
 | 1. Sauvegarde | v4.4.1 | Export qui détruit un ancien fichier (A29) ; restauration fidèle, réglages écrits après la transaction (A56) ; rappel de programme gardé à l'import (A43) ; message d'import en français (A71, en partie) | Done | High | petit |
-| 2. Séance et programme | v4.4.2 | Séance écrasée (A24), récapitulatif sans issue (A25), « Passer » (A26), jours et programme actif perdus (A27, A28), date, charge, répétitions, séries négatives (A35 à A38), yoga et saisie illisible (A47, A48) | Planned | High | moyen |
+| 2. Séance et programme | v4.4.2 | Séance écrasée (A24), récapitulatif sans issue (A25), « Passer » (A26), jours et programme actif perdus (A27, A28), date, charge, répétitions, séries négatives (A35 à A38), yoga et saisie illisible (A47, A48) ; saisie qui remplace (A77) ; brouillon et chronomètre (A65, A64 en partie) | Done | High | moyen |
 | 3. Nutrition et profil | v4.4.3 | Repas sans date (A30), ml (A31), profil et aliment incomplets (A32, A33), veille (A34), boutons de la feuille de quantité (A39), faux « objectif atteint » (A46), filtres (A49), mauvais jour, recherche bloquée (A52, A53) | Planned | High | moyen |
 | 4. Rappels et repos | v4.4.4 | Rappel perdu app fermée (A40), mauvaise heure (A41), permission (A42), fin du repos en poche (A44) | Planned | Medium | moyen |
 | 5. Saisies, écrans, code mort | v4.4.5 | Saisie protégée (A45), police 200 % (A50), calendrier (A51), premier lancement (A54), objectifs et profil (A55), impasses (A57), petits défauts (A63 à A74), code mort (A75) | Planned | Medium | moyen |

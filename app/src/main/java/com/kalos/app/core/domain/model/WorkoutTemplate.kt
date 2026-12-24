@@ -1,5 +1,8 @@
 package com.kalos.app.core.domain.model
 
+/** Nombre de séries accepté pour un exercice de séance modèle. */
+val TEMPLATE_SETS = 1..20
+
 data class WorkoutTemplate(
     val id: Long = 0,
     val name: String,

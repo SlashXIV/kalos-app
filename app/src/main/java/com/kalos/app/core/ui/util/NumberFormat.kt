@@ -14,9 +14,16 @@ import java.util.Locale
 fun formatGroupedInt(value: Number): String =
     NumberFormat.getIntegerInstance(Locale.FRENCH).format(value)
 
-/** Poids ou charge sans « ,0 » final, virgule française : 100 → « 100 », 82.5 → « 82,5 ». */
+/** Poids ou charge à lire, au centième, sans zéro final : 100 → « 100 », 82.5 → « 82,5 », 61.25 → « 61,25 ». */
 fun formatKg(kg: Float): String =
-    if (kg == kg.toLong().toFloat()) kg.toLong().toString() else "%.1f".format(Locale.FRENCH, kg)
+    "%.2f".format(Locale.FRENCH, kg).trimEnd('0').trimEnd(',')
+
+/** Valeur à corriger dans un champ : jamais arrondie, sinon la rouvrir la change. 60.0 → « 60 ». */
+fun Float.toDecimalInput(): String =
+    toBigDecimal().stripTrailingZeros().toPlainString().replace('.', ',')
 
 /** Saisie décimale tolérant la virgule du clavier français : « 82,5 » → 82.5, null si invalide. */
 fun String.parseDecimal(): Float? = trim().replace(',', '.').toFloatOrNull()
+
+/** Charge d'une série : vide = poids du corps (0), null si illisible ou négative. */
+fun String.parseWeightInput(): Float? = if (isBlank()) 0f else parseDecimal()?.takeIf { it >= 0f }

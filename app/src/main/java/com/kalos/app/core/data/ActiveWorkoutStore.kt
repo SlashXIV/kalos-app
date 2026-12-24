@@ -25,7 +25,12 @@ data class WorkoutDraft(
     val restStartedAt: Long? = null,
     val restDurationSecs: Int = 0,
     val exercises: List<ExerciseDraft>,
-)
+    // startedAt moves on resume, to leave the pause out of the duration; this one never does and
+    // dates the session. 0 = draft written before the field existed.
+    val realStartedAt: Long = 0L,
+) {
+    val realStart: Long get() = if (realStartedAt > 0) realStartedAt else startedAt
+}
 
 @Serializable
 data class ExerciseDraft(

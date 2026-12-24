@@ -43,9 +43,6 @@ interface ProgramDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWorkout(workout: ProgramWorkoutEntity): Long
 
-    @Delete
-    suspend fun deleteWorkout(workout: ProgramWorkoutEntity)
-
     @Query("DELETE FROM program_workout WHERE programId = :programId")
     suspend fun deleteAllWorkoutsForProgram(programId: Long)
 
@@ -54,6 +51,9 @@ interface ProgramDao {
 
     @Query("DELETE FROM program_workout WHERE programId = :programId AND dayOfWeek = :dayOfWeek")
     suspend fun deleteWorkoutByProgramAndDay(programId: Long, dayOfWeek: Int)
+
+    @Query("DELETE FROM program_workout WHERE programId = :programId AND dayOfWeek = :dayOfWeek AND templateId = :templateId")
+    suspend fun deleteWorkout(programId: Long, dayOfWeek: Int, templateId: Long)
 
     @Query("DELETE FROM program_workout WHERE programId = :programId AND templateId = :templateId")
     suspend fun deleteWorkoutByProgramAndTemplate(programId: Long, templateId: Long)

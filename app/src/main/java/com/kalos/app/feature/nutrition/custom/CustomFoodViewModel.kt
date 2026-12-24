@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.toDecimalInput
 import com.kalos.app.R
 import androidx.annotation.StringRes
 import android.util.Log
@@ -58,9 +59,9 @@ class CustomFoodViewModel @Inject constructor(
                     it.copy(
                         editingFoodId = food.id,
                         name = food.name, brand = food.brand, category = food.category,
-                        kcal = food.kcalPer100g.toString(), protein = food.proteinPer100g.toString(),
-                        carbs = food.carbsPer100g.toString(), fat = food.fatPer100g.toString(),
-                        fiber = food.fiberPer100g.toString(), serving = food.defaultServingG.toString(),
+                        kcal = food.kcalPer100g.toDecimalInput(), protein = food.proteinPer100g.toDecimalInput(),
+                        carbs = food.carbsPer100g.toDecimalInput(), fat = food.fatPer100g.toDecimalInput(),
+                        fiber = food.fiberPer100g.toDecimalInput(), serving = food.defaultServingG.toDecimalInput(),
                         unit = food.servingUnit,
                         containsPork = "pork" in food.tags,
                         containsAlcohol = "alcohol" in food.tags,
@@ -92,12 +93,12 @@ class CustomFoodViewModel @Inject constructor(
                     barcode = barcode,
                     name = resolved.name,
                     brand = resolved.brand,
-                    kcal = resolved.kcalPer100g.toFieldString(),
-                    protein = resolved.proteinPer100g.toFieldString(),
-                    carbs = resolved.carbsPer100g.toFieldString(),
-                    fat = resolved.fatPer100g.toFieldString(),
-                    fiber = resolved.fiberPer100g.toFieldString(),
-                    serving = resolved.defaultServingG.toFieldString(),
+                    kcal = resolved.kcalPer100g.toDecimalInput(),
+                    protein = resolved.proteinPer100g.toDecimalInput(),
+                    carbs = resolved.carbsPer100g.toDecimalInput(),
+                    fat = resolved.fatPer100g.toDecimalInput(),
+                    fiber = resolved.fiberPer100g.toDecimalInput(),
+                    serving = resolved.defaultServingG.toDecimalInput(),
                 )
                 else -> s.copy(barcode = barcode)
             }
@@ -205,10 +206,4 @@ class CustomFoodViewModel @Inject constructor(
             }
     }
 }
-
-// Accepts both "7.5" and "7,5" (French decimal separator)
-
-// Float → editable field string: whole numbers drop the ".0" ("250.0" → "250").
-private fun Float.toFieldString(): String =
-    if (this == toLong().toFloat()) toLong().toString() else toString()
 

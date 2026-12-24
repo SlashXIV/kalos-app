@@ -1,6 +1,6 @@
 # Features
 
-> Version: 4.4.1
+> Version: 4.4.2
 
 Statuses: **Done** · **Partial** · **Planned**
 
@@ -110,7 +110,7 @@ Statuses: **Done** · **Partial** · **Planned**
 | Add / remove exercises | Done | Duplicate prevention: already-added exercises are hidden in the catalog and disabled in the active-workout picker (v3.9.1) |
 | Reorder exercises | Done | Up/down arrows per card, order persisted via orderIndex (v3.12.0) |
 | Edit sets × reps per exercise | Done | |
-| Link template to a program and day | Done | |
+| Link template to a program and day | Done | Moves one day at a time; other days listed, warning when the day is taken |
 
 ### Active workout tracker
 
@@ -118,14 +118,14 @@ Statuses: **Done** · **Partial** · **Planned**
 |---|---|---|
 | Session timer (wall-clock, survives lock screen) | Done | |
 | Tab navigation between exercises | Done | |
-| Weight / reps input per set | Done | Select-all on focus to prevent appended digits |
+| Weight / reps input per set | Done | Tapping a field selects its value; durations typed as on a timer (130 → 1:30); unreadable weights refused |
 | Duration input for cardio / isometric holds | Done | Per-exercise `trackingMode` (REPS_WEIGHT / DURATION / DURATION_WEIGHT) drives the input fields (v3.9.0) |
 | Mark set as completed | Done | |
 | Add / remove sets | Done | |
 | Automatic rest timer (triggered on set completion) | Done | Duration configurable per exercise |
 | Skip rest | Done | |
 | Auto-save draft (debounced, 400 ms) | Done | |
-| Resume interrupted session | Done | Dialog with elapsed time, staleness warning if > 24 h; idle gaps > 5 min excluded from recorded duration (v3.12.0) |
+| Resume interrupted session | Done | Dialog with elapsed time, staleness warning if > 24 h; idle gaps > 5 min excluded from recorded duration (v3.12.0); starting another workout asks first; dated from its real start (v4.4.2) |
 | In-progress workout banner on Sport screen | Done | Non-intrusive card above tabs when a draft exists (v3.9.1); stale state (> 24 h) with neutral tone + Abandonner action (v3.11.0) |
 | In-session load reference (PR + last session) | Done | Per-exercise memory aid, weight modes only, hidden when no history (v3.10.0) |
 | In-session last-session set detail | Done | Compact "Dernière fois : 10×6,8 · …" line under the reference (v3.13.0) |

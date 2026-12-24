@@ -36,7 +36,6 @@ import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.feature.workout.CompletedSetLine
 import com.kalos.app.feature.workout.ExerciseSetsScale
 import com.kalos.app.feature.workout.SessionStats
-import com.kalos.app.navigation.Screen
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -84,7 +83,7 @@ fun WorkoutSummaryScreen(
         )
     }
 
-    val backToWorkouts = { navController.popBackStack(Screen.Workout.route, false); Unit }
+    val close: () -> Unit = { navController.popBackStack() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -105,7 +104,7 @@ fun WorkoutSummaryScreen(
                         eyebrow = stringResource(R.string.training_summary_eyebrow),
                         rising = animate && log != null,
                         navigation = {
-                            IconButton(onClick = backToWorkouts) {
+                            IconButton(onClick = close) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                             }
                         },
@@ -144,8 +143,8 @@ fun WorkoutSummaryScreen(
 
                 item(key = "back") {
                     KalosButton(
-                        stringResource(R.string.training_back_to_workouts),
-                        onClick = backToWorkouts,
+                        stringResource(R.string.action_close),
+                        onClick = close,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
                 }

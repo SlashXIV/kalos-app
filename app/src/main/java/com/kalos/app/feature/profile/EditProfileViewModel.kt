@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.toDecimalInput
 
 data class EditProfileState(
     val name: String = "",
@@ -46,8 +47,8 @@ class EditProfileViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         name = p.name, age = p.age.toString(), sex = p.sex,
-                        heightCm = p.heightCm.toString(), weightKg = p.weightKg.toString(),
-                        targetWeightKg = p.targetWeightKg.toString(),
+                        heightCm = p.heightCm.toDecimalInput(), weightKg = p.weightKg.toDecimalInput(),
+                        targetWeightKg = p.targetWeightKg.toDecimalInput(),
                         activityLevel = p.activityLevel, goal = p.goal,
                     )
                 }

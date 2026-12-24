@@ -39,6 +39,9 @@ fun KalosNumberField(
     enabled: Boolean = true,
 ) {
     var tfv by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    // The tap that gives the focus also places the cursor, just after: that one move is ignored,
+    // or it would undo the selection ("5" typed over 61,25 gave 61,255).
+    var justFocused by remember { mutableStateOf(false) }
     // Keep the internal buffer in sync when the external value diverges (reset, caller-side
     // filtering, programmatic change). Cursor goes to the end in that case.
     if (value != tfv.text) {
@@ -48,13 +51,13 @@ fun KalosNumberField(
     OutlinedTextField(
         value = tfv,
         onValueChange = { newValue ->
-            tfv = newValue
+            tfv = if (justFocused && newValue.text == tfv.text) tfv else newValue
+            justFocused = false
             if (newValue.text != value) onValueChange(newValue.text)
         },
         modifier = modifier.onFocusChanged { focusState ->
-            if (focusState.isFocused && tfv.text.isNotEmpty()) {
-                tfv = tfv.copy(selection = TextRange(0, tfv.text.length))
-            }
+            justFocused = focusState.isFocused && tfv.text.isNotEmpty()
+            if (justFocused) tfv = tfv.copy(selection = TextRange(0, tfv.text.length))
         },
         textStyle = KalosTheme.type.metric,
         label = label,

@@ -13,6 +13,7 @@ import com.kalos.app.R
  * - "1:30"   → 90 seconds
  * - "12:05"  → 725 seconds
  * - "1:2"    → 62 seconds (single-digit seconds tolerated on input)
+ * - "0:90"   → 90 seconds (what typing 90 shows, see [toDurationInput])
  *
  * Invalid forms return null so callers can decide whether to keep the previous value
  * or treat it as 0.
@@ -24,8 +25,18 @@ fun parseDurationToSecs(input: String): Int? {
     val parts = trimmed.split(":")
     if (parts.size != 2) return null
     val m = parts[0].toIntOrNull()?.takeIf { it >= 0 } ?: return null
-    val s = parts[1].toIntOrNull()?.takeIf { it in 0..59 } ?: return null
+    val s = parts[1].toIntOrNull()?.takeIf { it in 0..99 } ?: return null
     return m * 60 + s
+}
+
+/**
+ * Saisie d'une durée sur un pavé sans « : » : les deux derniers chiffres sont les secondes, comme sur
+ * un minuteur. « 130 » → « 1:30 », « 45 » → « 0:45 ».
+ */
+fun String.toDurationInput(): String {
+    val digits = filter { it.isDigit() }.trimStart('0').take(5)
+    if (digits.isEmpty()) return ""
+    return digits.padStart(3, '0').let { it.dropLast(2) + ":" + it.takeLast(2) }
 }
 
 /** 0 → "", 30 → "0:30", 90 → "1:30", 725 → "12:05". */

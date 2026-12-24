@@ -1,7 +1,19 @@
 package com.kalos.app.feature.profile
 
+import com.kalos.app.R
+import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosNumberField
 import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.SectionLabel
+import com.kalos.app.core.ui.component.Swatch
 import com.kalos.app.core.ui.component.rememberGuardedBack
+import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.gramsSpoken
+import com.kalos.app.core.ui.util.kcalSpoken
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,23 +29,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import com.kalos.app.R
-import com.kalos.app.core.ui.util.kcalSpoken
-import com.kalos.app.core.ui.util.gramsSpoken
-import com.kalos.app.core.ui.component.KalosButton
-import com.kalos.app.core.ui.component.KalosCard
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.component.SectionLabel
-import com.kalos.app.core.ui.component.Swatch
-import com.kalos.app.core.ui.theme.KalosTheme
-import com.kalos.app.core.ui.util.formatGroupedInt
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.core.ui.component.KalosNumberField
 import kotlinx.coroutines.flow.*
 import kotlin.math.roundToInt
 
@@ -63,12 +64,12 @@ fun EditGoalsScreen(
                 title = stringResource(R.string.me_profile_goals),
                 small = true,
                 navigation = {
-                    IconButton(onClick = back) {
+                    KalosIconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
             ) {
-                IconButton(onClick = viewModel::save, enabled = !state.isSaving && state.isValid) {
+                KalosIconButton(onClick = viewModel::save, enabled = !state.isSaving && state.isValid) {
                     Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_save))
                 }
             }

@@ -42,6 +42,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.kalos.app.R
 import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.theme.KalosShape
 import java.util.concurrent.atomic.AtomicBoolean
@@ -99,7 +100,7 @@ fun BarcodeScannerScreen(navController: NavController) {
                 small = true,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },

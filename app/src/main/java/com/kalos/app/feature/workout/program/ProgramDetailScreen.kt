@@ -15,12 +15,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -38,10 +36,12 @@ import com.kalos.app.R
 import com.kalos.app.core.domain.model.ProgramWorkout
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosTextButton
 import com.kalos.app.core.ui.component.NotificationsBlockedCard
-import com.kalos.app.core.ui.component.rememberNotificationAccess
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
+import com.kalos.app.core.ui.component.rememberNotificationAccess
 import com.kalos.app.core.ui.theme.KalosTheme
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -75,13 +75,13 @@ fun ProgramDetailScreen(
                     eyebrow = stringResource(R.string.training_program),
                     small = true,
                     navigation = {
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        KalosIconButton(onClick = { navController.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                         }
                     },
                 ) {
                     if (p?.isActive == false) {
-                        TextButton(onClick = viewModel::activate) { Text(stringResource(R.string.training_activate)) }
+                        KalosTextButton(onClick = viewModel::activate) { Text(stringResource(R.string.training_activate)) }
                     }
                 }
             }

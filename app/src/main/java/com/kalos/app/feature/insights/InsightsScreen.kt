@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -37,10 +36,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
+import com.kalos.app.core.domain.model.NutritionGoal
 import com.kalos.app.core.ui.component.Dot
 import com.kalos.app.core.ui.component.FitText
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.MeSeriesChart
 import com.kalos.app.core.ui.component.MeasureRow
 import com.kalos.app.core.ui.component.ScreenHeader
@@ -53,7 +54,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
-import com.kalos.app.core.domain.model.NutritionGoal
 import androidx.compose.ui.res.stringArrayResource
 
 
@@ -78,7 +78,7 @@ fun InsightsScreen(
                 title = stringResource(R.string.me_insights_title),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },

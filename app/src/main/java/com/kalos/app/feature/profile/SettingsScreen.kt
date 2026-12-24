@@ -16,19 +16,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import com.kalos.app.R
+import com.kalos.app.core.domain.model.DietaryFilter
+import com.kalos.app.core.ui.component.DialogAction
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
+import com.kalos.app.core.ui.theme.Palettes
+import com.kalos.app.navigation.Screen
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.core.domain.model.DietaryFilter
 import androidx.compose.ui.res.stringResource
-import com.kalos.app.R
-import com.kalos.app.core.ui.theme.Palettes
-import com.kalos.app.navigation.Screen
 import java.time.LocalDate
 
 @Composable
@@ -73,19 +76,11 @@ fun SettingsScreen(
     if (importState is ImportState.ConfirmRequired) {
         val backup = (importState as ImportState.ConfirmRequired).backup
         val exportDate = backup.exportedAt.substringBefore("T")
-        AlertDialog(
-            onDismissRequest = { importViewModel.onCancelImport() },
-            title = { Text(stringResource(R.string.me_settings_import_confirm_title)) },
-            text = { Text(stringResource(R.string.me_settings_import_confirm_text, exportDate)) },
-            confirmButton = {
-                TextButton(onClick = { importViewModel.onConfirmImport(backup) }) {
-                    // Rouge : confirmation destructive (les données locales sont remplacées).
-                    Text(stringResource(R.string.me_settings_import_action), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { importViewModel.onCancelImport() }) { Text(stringResource(R.string.action_cancel)) }
-            },
+        KalosDialog(
+            title = stringResource(R.string.me_settings_import_confirm_title),
+            message = stringResource(R.string.me_settings_import_confirm_text, exportDate),
+            onDismiss = { importViewModel.onCancelImport() },
+            confirm = DialogAction(stringResource(R.string.me_settings_import_action), danger = true) { importViewModel.onConfirmImport(backup) },
         )
     }
 
@@ -106,7 +101,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.me_settings_title),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },

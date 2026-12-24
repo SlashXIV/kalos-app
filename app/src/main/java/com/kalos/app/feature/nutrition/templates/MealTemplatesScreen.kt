@@ -20,16 +20,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
-import com.kalos.app.core.ui.util.kcalSpoken
-import com.kalos.app.core.ui.util.gramsSpoken
 import com.kalos.app.core.domain.model.MealTemplate
+import com.kalos.app.core.ui.component.DialogAction
 import com.kalos.app.core.ui.component.EmptyState
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.MeasureTicket
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.TicketLine
 import com.kalos.app.core.ui.theme.KalosShape
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.gramsSpoken
+import com.kalos.app.core.ui.util.kcalSpoken
 import com.kalos.app.navigation.Screen
 import kotlin.math.roundToInt
 
@@ -42,18 +45,11 @@ fun MealTemplatesScreen(
     var pendingDelete by remember { mutableStateOf<MealTemplate?>(null) }
 
     pendingDelete?.let { template ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.food_template_delete_title)) },
-            text = { Text(stringResource(R.string.food_template_delete_body, template.name)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.delete(template.id); pendingDelete = null }) {
-                    Text(stringResource(R.string.food_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
+        KalosDialog(
+            title = stringResource(R.string.food_template_delete_title),
+            message = stringResource(R.string.food_template_delete_body, template.name),
+            onDismiss = { pendingDelete = null },
+            confirm = DialogAction(stringResource(R.string.food_delete), danger = true) { viewModel.delete(template.id); pendingDelete = null },
         )
     }
 
@@ -68,12 +64,12 @@ fun MealTemplatesScreen(
                     title = stringResource(R.string.food_templates_title),
                     small = true,
                     navigation = {
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        KalosIconButton(onClick = { navController.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
                 ) {
-                    IconButton(onClick = { navController.navigate(Screen.MealTemplateEdit.create()) }) {
+                    KalosIconButton(onClick = { navController.navigate(Screen.MealTemplateEdit.create()) }) {
                         Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.food_template_create))
                     }
                 }
@@ -114,7 +110,7 @@ private fun TemplateTicket(template: MealTemplate, onEdit: () -> Unit, onDelete:
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onDelete) {
+            KalosIconButton(onClick = onDelete) {
                 Icon(
                     Icons.Filled.Delete,
                     contentDescription = stringResource(R.string.food_delete_named, template.name),

@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -31,8 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,12 +38,12 @@ import androidx.navigation.NavController
 import com.kalos.app.R
 import com.kalos.app.core.ui.component.FitText
 import com.kalos.app.core.ui.component.Graduation
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.motion.rememberHaptics
 import com.kalos.app.core.ui.theme.Brightness
 import com.kalos.app.core.ui.theme.KalosShape
-import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.theme.MotionPreference
 import com.kalos.app.core.ui.theme.Palettes
 import com.kalos.app.core.ui.theme.isDark
@@ -75,7 +72,7 @@ fun AppearanceScreen(
                 title = stringResource(R.string.appearance_title),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },

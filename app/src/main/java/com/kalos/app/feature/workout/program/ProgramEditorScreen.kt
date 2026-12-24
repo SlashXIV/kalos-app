@@ -1,7 +1,19 @@
 package com.kalos.app.feature.workout.program
 
+import com.kalos.app.R
+import com.kalos.app.core.domain.model.WorkoutTemplate
+import com.kalos.app.core.ui.component.DialogAction
+import com.kalos.app.core.ui.component.InstrumentLabel
+import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.component.rememberGuardedBack
+import com.kalos.app.core.ui.theme.KalosShape
+import com.kalos.app.core.ui.theme.KalosTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,21 +38,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.kalos.app.R
-import com.kalos.app.core.ui.component.InstrumentLabel
-import com.kalos.app.core.ui.component.KalosButton
-import com.kalos.app.core.ui.component.KalosCard
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.component.SectionLabel
-import com.kalos.app.core.ui.theme.KalosShape
-import com.kalos.app.core.ui.theme.KalosTheme
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.core.domain.model.WorkoutTemplate
 import kotlinx.coroutines.flow.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,18 +65,11 @@ fun ProgramEditorScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.training_delete_program_title)) },
-            text = { Text(stringResource(R.string.training_delete_program_body)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.delete(); showDeleteDialog = false }) {
-                    Text(stringResource(R.string.training_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
+        KalosDialog(
+            title = stringResource(R.string.training_delete_program_title),
+            message = stringResource(R.string.training_delete_program_body),
+            onDismiss = { showDeleteDialog = false },
+            confirm = DialogAction(stringResource(R.string.training_delete), danger = true) { viewModel.delete(); showDeleteDialog = false },
         )
     }
 
@@ -120,13 +116,13 @@ fun ProgramEditorScreen(
                 title = stringResource(if (isNew) R.string.training_new_program else R.string.training_edit_program),
                 small = true,
                 navigation = {
-                    IconButton(onClick = back) {
+                    KalosIconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },
             ) {
                 if (!isNew && state.isCustom) {
-                    IconButton(onClick = { showDeleteDialog = true }) {
+                    KalosIconButton(onClick = { showDeleteDialog = true }) {
                         Icon(
                             Icons.Outlined.Delete,
                             stringResource(R.string.training_delete_program_title),
@@ -158,7 +154,7 @@ fun ProgramEditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.training_duration), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                IconButton(
+                KalosIconButton(
                     onClick = { viewModel.setDurationWeeks(state.durationWeeks - 1) },
                     enabled = state.durationWeeks > 1,
                 ) {
@@ -170,7 +166,7 @@ fun ProgramEditorScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.widthIn(min = 96.dp),
                 )
-                IconButton(
+                KalosIconButton(
                     onClick = { viewModel.setDurationWeeks(state.durationWeeks + 1) },
                     enabled = state.durationWeeks < 52,
                 ) {

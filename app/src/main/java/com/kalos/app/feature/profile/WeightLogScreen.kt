@@ -1,5 +1,21 @@
 package com.kalos.app.feature.profile
 
+import com.kalos.app.R
+import com.kalos.app.core.ui.component.DialogAction
+import com.kalos.app.core.ui.component.FitText
+import com.kalos.app.core.ui.component.InstrumentLabel
+import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosNumberField
+import com.kalos.app.core.ui.component.MeChartStyle
+import com.kalos.app.core.ui.component.MeSeriesChart
+import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.SectionLabel
+import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.dayLabel
+import com.kalos.app.core.ui.util.parseDecimal
 import com.kalos.app.core.ui.util.toDecimalInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,14 +29,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,18 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.R
-import com.kalos.app.core.ui.util.dayLabel
-import com.kalos.app.core.ui.component.FitText
-import com.kalos.app.core.ui.component.InstrumentLabel
-import com.kalos.app.core.ui.component.KalosButton
-import com.kalos.app.core.ui.component.KalosCard
-import com.kalos.app.core.ui.component.KalosNumberField
-import com.kalos.app.core.ui.component.MeChartStyle
-import com.kalos.app.core.ui.component.MeSeriesChart
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.component.SectionLabel
-import com.kalos.app.core.ui.theme.KalosTheme
 import kotlinx.coroutines.flow.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -55,7 +56,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
-import com.kalos.app.core.ui.util.parseDecimal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -109,7 +109,7 @@ fun WeightLogScreen(
                 title = stringResource(R.string.me_weight_title),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
@@ -238,38 +238,28 @@ private fun WeightInputDialog(
     val parsed = input.parseDecimal()
     val isValid = parsed != null && parsed in 30f..300f
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (isUpdate) R.string.me_weight_update else R.string.me_weight_log)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                KalosNumberField(
-                    value = input,
-                    onValueChange = { input = it },
-                    label = { Text(stringResource(R.string.me_weight_field)) },
-                    suffix = { Text(stringResource(R.string.kg)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    isError = input.isNotEmpty() && !isValid,
-                    supportingText = if (input.isNotEmpty() && !isValid) ({ Text(stringResource(R.string.me_edit_range, 30, 300)) }) else null,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH))
-                        .replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { parsed?.let { onConfirm(it) } }, enabled = isValid) {
-                Text(stringResource(R.string.action_validate))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+    KalosDialog(
+        title = stringResource(if (isUpdate) R.string.me_weight_update else R.string.me_weight_log),
+        onDismiss = onDismiss,
+        confirm = DialogAction(stringResource(R.string.action_validate), enabled = isValid) { parsed?.let { onConfirm(it) } },
+    ) {
+        KalosNumberField(
+            value = input,
+            onValueChange = { input = it },
+            label = { Text(stringResource(R.string.me_weight_field)) },
+            suffix = { Text(stringResource(R.string.kg)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            isError = input.isNotEmpty() && !isValid,
+            supportingText = if (input.isNotEmpty() && !isValid) ({ Text(stringResource(R.string.me_edit_range, 30, 300)) }) else null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH))
+                .replaceFirstChar { it.uppercase() },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

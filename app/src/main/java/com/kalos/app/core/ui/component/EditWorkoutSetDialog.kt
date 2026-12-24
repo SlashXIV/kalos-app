@@ -1,12 +1,8 @@
 package com.kalos.app.core.ui.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,13 +11,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kalos.app.R
 import com.kalos.app.core.domain.model.ExerciseTrackingMode
 import com.kalos.app.core.domain.model.WorkoutSet
 import com.kalos.app.core.ui.util.formatSecsAsDuration
-import com.kalos.app.core.ui.util.parseDurationToSecs
 import com.kalos.app.core.ui.util.parseAmountInput
+import com.kalos.app.core.ui.util.parseDurationToSecs
 import com.kalos.app.core.ui.util.toDecimalInput
 import com.kalos.app.core.ui.util.toDurationInput
 
@@ -62,48 +57,37 @@ fun EditWorkoutSetDialog(
     val weight = if (showWeight) weightValue.parseAmountInput() else 0f
     val durationSecs = if (showDuration) parseDurationToSecs(durationValue) else 0
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.training_set_number, set.setNumber)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (showReps) {
-                    KalosNumberField(
-                        value = repsValue,
-                        onValueChange = { repsValue = it.filter(Char::isDigit) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.training_reps_label)) },
-                    )
-                }
-                if (showWeight) {
-                    KalosNumberField(
-                        value = weightValue,
-                        onValueChange = { weightValue = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.training_weight_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        isError = weight == null,
-                    )
-                }
-                if (showDuration) {
-                    KalosNumberField(
-                        value = durationValue,
-                        onValueChange = { durationValue = it.toDurationInput() },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.training_duration_label)) },
-                        placeholder = { Text("0:30") },
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = reps != null && weight != null && durationSecs != null,
-                onClick = { onConfirm(reps ?: 0, weight ?: 0f, durationSecs ?: 0) },
-            ) { Text(stringResource(R.string.training_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+    KalosDialog(
+        title = stringResource(R.string.training_set_number, set.setNumber),
+        onDismiss = onDismiss,
+        confirm = DialogAction(stringResource(R.string.training_confirm), enabled = reps != null && weight != null && durationSecs != null) { onConfirm(reps ?: 0, weight ?: 0f, durationSecs ?: 0) },
+    ) {
+        if (showReps) {
+            KalosNumberField(
+                value = repsValue,
+                onValueChange = { repsValue = it.filter(Char::isDigit) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.training_reps_label)) },
+            )
+        }
+        if (showWeight) {
+            KalosNumberField(
+                value = weightValue,
+                onValueChange = { weightValue = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.training_weight_label)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                isError = weight == null,
+            )
+        }
+        if (showDuration) {
+            KalosNumberField(
+                value = durationValue,
+                onValueChange = { durationValue = it.toDurationInput() },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.training_duration_label)) },
+                placeholder = { Text("0:30") },
+            )
+        }
+    }
 }

@@ -21,18 +21,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
-import com.kalos.app.core.ui.util.kcalSpoken
-import com.kalos.app.core.ui.util.gramsSpoken
-import com.kalos.app.core.ui.util.dayLabel
 import com.kalos.app.core.domain.model.DailyTotals
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.Swatch
 import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.dayLabel
 import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.gramsSpoken
+import com.kalos.app.core.ui.util.kcalSpoken
 import com.kalos.app.navigation.Screen
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -62,13 +63,13 @@ fun NutritionHistoryScreen(
                     title = stringResource(R.string.food_history_title),
                     small = true,
                     navigation = {
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        KalosIconButton(onClick = { navController.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
                 ) {
                     if (state.summaries.isNotEmpty()) {
-                        IconButton(onClick = {
+                        KalosIconButton(onClick = {
                             clipboardManager.setText(AnnotatedString(buildNutritionTsv(state.summaries)))
                             scope.launch { snackbarHostState.showSnackbar(copied) }
                         }) {

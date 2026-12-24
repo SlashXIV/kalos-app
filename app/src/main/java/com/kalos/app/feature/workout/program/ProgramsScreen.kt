@@ -15,12 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,10 +34,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
 import com.kalos.app.core.domain.model.TrainingProgram
+import com.kalos.app.core.ui.component.DialogAction
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.navigation.Screen
 
@@ -65,19 +65,14 @@ private fun ProgramsContent(
     var programToDelete by remember { mutableStateOf<TrainingProgram?>(null) }
 
     programToDelete?.let { program ->
-        AlertDialog(
-            onDismissRequest = { programToDelete = null },
-            title = { Text(stringResource(R.string.training_delete_program_title)) },
-            text = { Text(stringResource(R.string.training_delete_confirm_body, program.name)) },
-            confirmButton = {
-                TextButton(onClick = {
+        KalosDialog(
+            title = stringResource(R.string.training_delete_program_title),
+            message = stringResource(R.string.training_delete_confirm_body, program.name),
+            onDismiss = { programToDelete = null },
+            confirm = DialogAction(stringResource(R.string.training_delete), danger = true) {
                     viewModel.delete(program.id)
                     programToDelete = null
-                }) { Text(stringResource(R.string.training_delete), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { programToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
+                },
         )
     }
 
@@ -141,12 +136,12 @@ private fun ProgramCard(
                 }
             }
             if (onEdit != null) {
-                IconButton(onClick = onEdit) {
+                KalosIconButton(onClick = onEdit) {
                     Icon(Icons.Filled.Edit, stringResource(R.string.training_edit_named, program.name), tint = muted, modifier = Modifier.size(18.dp))
                 }
             }
             if (onDelete != null) {
-                IconButton(onClick = onDelete) {
+                KalosIconButton(onClick = onDelete) {
                     Icon(Icons.Outlined.Delete, stringResource(R.string.training_delete_named, program.name), tint = muted, modifier = Modifier.size(18.dp))
                 }
             }

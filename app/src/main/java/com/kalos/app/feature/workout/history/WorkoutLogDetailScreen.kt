@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -33,17 +32,18 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
-import com.kalos.app.core.ui.util.formatKg
 import com.kalos.app.core.domain.model.ExerciseStatus
 import com.kalos.app.core.domain.model.LogExercise
 import com.kalos.app.core.domain.model.WorkoutSet
 import com.kalos.app.core.ui.component.EditWorkoutSetDialog
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.formatKg
 import com.kalos.app.feature.workout.CompletedSetLine
 import com.kalos.app.feature.workout.ExerciseSetsScale
 import com.kalos.app.feature.workout.SessionStats
@@ -90,7 +90,7 @@ fun WorkoutLogDetailScreen(
                     eyebrow = log?.let { logDateLong(it.date) } ?: stringResource(R.string.training_log_detail),
                     small = true,
                     navigation = {
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        KalosIconButton(onClick = { navController.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                         }
                     },

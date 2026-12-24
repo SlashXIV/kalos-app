@@ -22,17 +22,34 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.kalos.app.R
+import com.kalos.app.core.domain.model.WorkoutTemplate
+import com.kalos.app.core.ui.component.DialogAction
+import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.FitText
+import com.kalos.app.core.ui.component.Graduation
+import com.kalos.app.core.ui.component.InstrumentLabel
+import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosTextButton
+import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.WorkoutTemplateCard
+import com.kalos.app.core.ui.motion.pressScale
+import com.kalos.app.core.ui.theme.KalosShape
+import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.formatElapsedSince
+import com.kalos.app.feature.workout.history.WorkoutHistoryTabContent
+import com.kalos.app.feature.workout.program.ProgramsTabContent
+import com.kalos.app.navigation.Screen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,20 +70,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.R
-import com.kalos.app.core.domain.model.WorkoutTemplate
-import com.kalos.app.core.ui.component.EmptyState
-import com.kalos.app.core.ui.component.Graduation
-import com.kalos.app.core.ui.component.InstrumentLabel
-import com.kalos.app.core.ui.component.KalosCard
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.component.WorkoutTemplateCard
-import com.kalos.app.core.ui.theme.KalosShape
-import com.kalos.app.core.ui.theme.KalosTheme
-import com.kalos.app.core.ui.util.formatElapsedSince
-import com.kalos.app.feature.workout.history.WorkoutHistoryTabContent
-import com.kalos.app.feature.workout.program.ProgramsTabContent
-import com.kalos.app.navigation.Screen
 import kotlinx.coroutines.launch
 
 /** Marge sous la dernière carte : le FAB (56 dp + 16 dp de marge) ne recouvre plus son bouton. */
@@ -102,19 +105,14 @@ fun WorkoutScreen(
     }
 
     if (showAbandonConfirm) {
-        AlertDialog(
-            onDismissRequest = { showAbandonConfirm = false },
-            title = { Text(stringResource(R.string.training_abandon_title)) },
-            text = { Text(stringResource(R.string.training_abandon_body)) },
-            confirmButton = {
-                TextButton(onClick = {
+        KalosDialog(
+            title = stringResource(R.string.training_abandon_title),
+            message = stringResource(R.string.training_abandon_body),
+            onDismiss = { showAbandonConfirm = false },
+            confirm = DialogAction(stringResource(R.string.training_abandon_confirm), danger = true) {
                     showAbandonConfirm = false
                     viewModel.discardDraft()
-                }) { Text(stringResource(R.string.training_abandon_confirm), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAbandonConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
+                },
         )
     }
 
@@ -122,16 +120,21 @@ fun WorkoutScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
+            val press = remember { MutableInteractionSource() }
             when (selectedTab) {
                 0 -> FloatingActionButton(
                     onClick = { navController.navigate(Screen.WorkoutBuilder.create()) },
+                    modifier = Modifier.pressScale(press),
                     shape = KalosShape.card,
+                    interactionSource = press,
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.training_new_workout))
                 }
                 1 -> FloatingActionButton(
                     onClick = { navController.navigate(Screen.ProgramEditor.create()) },
+                    modifier = Modifier.pressScale(press),
                     shape = KalosShape.card,
+                    interactionSource = press,
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.training_new_program))
                 }
@@ -142,10 +145,10 @@ fun WorkoutScreen(
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScreenHeader(title = stringResource(R.string.training_title)) {
-                    IconButton(onClick = { showActivityDialog = true }) {
+                    KalosIconButton(onClick = { showActivityDialog = true }) {
                         Icon(Icons.AutoMirrored.Filled.DirectionsRun, contentDescription = stringResource(R.string.training_log_activity))
                     }
-                    IconButton(onClick = { navController.navigate(Screen.ExerciseCatalog.standalone()) }) {
+                    KalosIconButton(onClick = { navController.navigate(Screen.ExerciseCatalog.standalone()) }) {
                         Icon(Icons.Filled.FitnessCenter, contentDescription = stringResource(R.string.training_catalog))
                     }
                 }
@@ -174,21 +177,14 @@ fun WorkoutScreen(
     }
 
     templateToDelete?.let { template ->
-        AlertDialog(
-            onDismissRequest = { templateToDelete = null },
-            title = { Text(stringResource(R.string.training_delete_workout_title)) },
-            text = { Text(stringResource(R.string.training_delete_confirm_body, template.name)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
+        KalosDialog(
+            title = stringResource(R.string.training_delete_workout_title),
+            message = stringResource(R.string.training_delete_confirm_body, template.name),
+            onDismiss = { templateToDelete = null },
+            confirm = DialogAction(stringResource(R.string.training_delete), danger = true) {
                         viewModel.deleteTemplate(template)
                         templateToDelete = null
                     },
-                ) { Text(stringResource(R.string.training_delete), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { templateToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
         )
     }
 }
@@ -256,7 +252,7 @@ private fun ActiveWorkoutBanner(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onAbandon) {
+            KalosIconButton(onClick = onAbandon) {
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = stringResource(R.string.training_abandon_title),
@@ -264,7 +260,7 @@ private fun ActiveWorkoutBanner(
                     modifier = Modifier.size(18.dp),
                 )
             }
-            TextButton(onClick = onResume) { Text(stringResource(R.string.training_resume)) }
+            KalosTextButton(onClick = onResume) { Text(stringResource(R.string.training_resume)) }
         }
     }
 }

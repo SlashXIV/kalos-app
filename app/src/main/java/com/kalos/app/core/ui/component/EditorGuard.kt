@@ -1,10 +1,6 @@
 package com.kalos.app.core.ui.component
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,16 +19,12 @@ fun rememberGuardedBack(hasChanges: Boolean, leave: () -> Unit): () -> Unit {
     val back = { if (hasChanges) asking = true else leave() }
     BackHandler(enabled = hasChanges, onBack = back)
     if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.editor_discard_title)) },
-            text = { Text(stringResource(R.string.editor_discard_body)) },
-            confirmButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.editor_discard_stay)) } },
-            dismissButton = {
-                TextButton(onClick = { asking = false; leave() }) {
-                    Text(stringResource(R.string.editor_discard_leave), color = MaterialTheme.colorScheme.error)
-                }
-            },
+        KalosDialog(
+            title = stringResource(R.string.editor_discard_title),
+            message = stringResource(R.string.editor_discard_body),
+            onDismiss = { asking = false },
+            confirm = DialogAction(stringResource(R.string.editor_discard_stay)) { asking = false },
+            dismiss = DialogAction(stringResource(R.string.editor_discard_leave), danger = true) { asking = false; leave() },
         )
     }
     return back
@@ -41,10 +33,11 @@ fun rememberGuardedBack(hasChanges: Boolean, leave: () -> Unit): () -> Unit {
 /** L'enregistrement a échoué (téléphone plein, par exemple) : la saisie est encore à l'écran. */
 @Composable
 fun SaveFailedDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.editor_save_failed_title)) },
-        text = { Text(stringResource(R.string.editor_save_failed_body)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    KalosDialog(
+        title = stringResource(R.string.editor_save_failed_title),
+        message = stringResource(R.string.editor_save_failed_body),
+        onDismiss = onDismiss,
+        confirm = DialogAction(stringResource(R.string.action_close), onClick = onDismiss),
+        dismiss = null,
     )
 }

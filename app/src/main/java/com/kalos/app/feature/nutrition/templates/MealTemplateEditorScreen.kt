@@ -1,7 +1,22 @@
 package com.kalos.app.feature.nutrition.templates
 
+import com.kalos.app.R
+import com.kalos.app.core.domain.model.Food
+import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosNumberField
 import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.rememberGuardedBack
+import com.kalos.app.core.ui.theme.KalosShape
+import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.kcalSpoken
+import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.toDecimalInput
+import com.kalos.app.core.ui.util.unitRes
+import com.kalos.app.feature.nutrition.search.PICKED_FOOD_ID_KEY
+import com.kalos.app.navigation.Screen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -23,21 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.R
-import com.kalos.app.core.ui.util.kcalSpoken
-import com.kalos.app.core.domain.model.Food
-import com.kalos.app.core.ui.component.KalosButton
-import com.kalos.app.core.ui.component.KalosNumberField
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.theme.KalosShape
-import com.kalos.app.core.ui.theme.KalosTheme
-import com.kalos.app.core.ui.util.formatGroupedInt
-import com.kalos.app.feature.nutrition.search.PICKED_FOOD_ID_KEY
-import com.kalos.app.navigation.Screen
 import kotlin.math.roundToInt
-import com.kalos.app.core.ui.util.parseDecimal
-import com.kalos.app.core.ui.util.toDecimalInput
-import com.kalos.app.core.ui.util.unitRes
 
 @Composable
 fun MealTemplateEditorScreen(
@@ -78,7 +79,7 @@ fun MealTemplateEditorScreen(
                     title = stringResource(if (state.isNew) R.string.food_template_new_title else R.string.food_template_edit_title),
                     small = true,
                     navigation = {
-                        IconButton(onClick = back) {
+                        KalosIconButton(onClick = back) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
@@ -183,7 +184,7 @@ private fun ItemRow(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.width(110.dp).semantics { contentDescription = amountDesc },
         )
-        IconButton(onClick = onRemove) {
+        KalosIconButton(onClick = onRemove) {
             Icon(
                 Icons.Filled.Close,
                 contentDescription = stringResource(R.string.meal_item_remove, item.food.name),

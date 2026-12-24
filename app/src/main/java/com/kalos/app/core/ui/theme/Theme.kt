@@ -3,7 +3,10 @@ package com.kalos.app.core.ui.theme
 import android.app.Activity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +26,7 @@ import com.kalos.app.core.ui.motion.MotionLevel
  * vérifiés par test, pas hérités du fond d'écran. Changer de palette ou de luminosité FOND les
  * couleurs quand le mouvement est permis.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KalosTheme(
     palette: KalosPalette = Palettes.default,
@@ -50,7 +54,14 @@ fun KalosTheme(
         LocalMotionLevel provides motion,
         LocalVibrationsEnabled provides vibrations,
     ) {
-        MaterialTheme(colorScheme = scheme, typography = KalosMaterialTypography, shapes = KalosShapes, content = content)
+        MaterialTheme(colorScheme = scheme, typography = KalosMaterialTypography, shapes = KalosShapes) {
+            // L'ondulation de Material est coupée partout ; le voile maison prend sa place.
+            CompositionLocalProvider(
+                LocalRippleConfiguration provides null,
+                LocalIndication provides PressIndication,
+                content = content,
+            )
+        }
     }
 }
 

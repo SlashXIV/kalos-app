@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -50,17 +49,18 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
-import com.kalos.app.core.ui.util.dayLabel
+import com.kalos.app.core.domain.model.NutritionGoal
 import com.kalos.app.core.ui.component.Dot
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.MeasureRow
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
-import com.kalos.app.core.ui.component.Swatch
 import com.kalos.app.core.ui.theme.KalosShape
 import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.dayLabel
 import com.kalos.app.core.ui.util.formatGroupedInt
 import com.kalos.app.navigation.Screen
 import java.time.DayOfWeek
@@ -70,7 +70,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
-import com.kalos.app.core.domain.model.NutritionGoal
 
 /** Au-delà de 105 % de l'objectif, le jour est « au-dessus » (même seuil que le cadran du jour). */
 
@@ -100,15 +99,15 @@ fun CalendarScreen(
                     .replaceFirstChar { it.uppercase() } + " " + state.month.year
             }
             ScreenHeader(title = monthTitle, eyebrow = stringResource(R.string.nav_calendar)) {
-                IconButton(onClick = viewModel::previousMonth) {
+                KalosIconButton(onClick = viewModel::previousMonth) {
                     Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.me_cal_month_prev))
                 }
                 if (state.month != YearMonth.now()) {
-                    IconButton(onClick = viewModel::today) {
+                    KalosIconButton(onClick = viewModel::today) {
                         Icon(Icons.Filled.Today, contentDescription = stringResource(R.string.me_cal_month_current))
                     }
                 }
-                IconButton(onClick = viewModel::nextMonth) {
+                KalosIconButton(onClick = viewModel::nextMonth) {
                     Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.me_cal_month_next))
                 }
             }

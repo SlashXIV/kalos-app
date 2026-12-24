@@ -236,7 +236,7 @@ Verdicts : conforme, écart assumé, à aligner, pas rentable.
 | §8 bis Quatre états | A63 | à aligner | l'écran ne ment plus | petit |
 | §9 Performance | mesurée en 4.0.0 | conforme | – | – |
 
-**Material qui se voit**, du plus gênant au moins : dialogues (21, dans 15 fichiers), ondulation grise carrée autour des boutons ronds et des onglets, bouton flottant de Sport, menus, interrupteurs, champs à bord. À remplacer : l'ondulation et les dialogues, une seule brique chacun, inspirées de Topo. Le reste peut rester : formes, polices et couleurs sont déjà celles de Kalos.
+**Material qui se voit** (ondulation, dialogues et filet des menus : Done v4.6.0), du plus gênant au moins : dialogues (21, dans 15 fichiers), ondulation grise carrée autour des boutons ronds et des onglets, bouton flottant de Sport, menus, interrupteurs, champs à bord. À remplacer : l'ondulation et les dialogues, une seule brique chacun, inspirées de Topo. Le reste peut rester : formes, polices et couleurs sont déjà celles de Kalos.
 
 **À remonter dans l'atelier** : l'interruption d'un moment en une seule brique (`InterruptibleMotion`, une fois le soupçon levé) ; le plancher de `FitText` corrigé de l'échelle de police ; la détection des textes en dur dans les ViewModels et les workers. Pour le niveau de mouvement relu en direct, la version de Brut est meilleure que celle de Kalos.
 

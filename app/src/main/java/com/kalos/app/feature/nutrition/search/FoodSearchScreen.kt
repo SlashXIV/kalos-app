@@ -29,12 +29,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
 import com.kalos.app.core.domain.model.Food
-import com.kalos.app.core.ui.component.KalosFilterChip
 import com.kalos.app.core.ui.component.Dot
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.FoodListItem
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosFilterChip
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.KalosNumberField
 import com.kalos.app.core.ui.component.KalosSearchBar
 import com.kalos.app.core.ui.component.MeasureRow
@@ -45,11 +47,11 @@ import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.color
 import com.kalos.app.core.ui.util.foodSatietyLevel
 import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.unitRes
 import com.kalos.app.feature.nutrition.scan.SCANNED_BARCODE_KEY
 import com.kalos.app.navigation.Screen
 import kotlin.math.roundToInt
-import com.kalos.app.core.ui.util.parseDecimal
-import com.kalos.app.core.ui.util.unitRes
 import androidx.compose.ui.platform.LocalContext
 
 /** savedStateHandle key: id of the food picked in pick mode, read by the caller. */
@@ -120,20 +122,19 @@ fun FoodSearchScreen(
     }
 
     if (state.isResolvingBarcode) {
-        AlertDialog(
-            onDismissRequest = {},
-            confirmButton = {},
-            title = { Text(stringResource(R.string.food_resolving_title)) },
-            text = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    Text(stringResource(R.string.food_resolving_body))
-                }
-            },
-        )
+        KalosDialog(
+            title = stringResource(R.string.food_resolving_title),
+            onDismiss = {},
+            dismiss = null,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                Text(stringResource(R.string.food_resolving_body))
+            }
+        }
     }
 
     Scaffold(
@@ -151,18 +152,18 @@ fun FoodSearchScreen(
                 title = stringResource(if (pickForResult) R.string.food_search_title_pick else R.string.food_search_title_add),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
             ) {
-                IconButton(onClick = { navController.navigate(Screen.BarcodeScanner.route) }) {
+                KalosIconButton(onClick = { navController.navigate(Screen.BarcodeScanner.route) }) {
                     Icon(Icons.Filled.QrCodeScanner, contentDescription = stringResource(R.string.food_scan_action))
                 }
-                IconButton(onClick = { navController.navigate(Screen.MyFoods.route) }) {
+                KalosIconButton(onClick = { navController.navigate(Screen.MyFoods.route) }) {
                     Icon(Icons.Filled.RestaurantMenu, contentDescription = stringResource(R.string.food_my_foods))
                 }
-                IconButton(onClick = { navController.navigate(Screen.CustomFood.create()) }) {
+                KalosIconButton(onClick = { navController.navigate(Screen.CustomFood.create()) }) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.food_create_action))
                 }
             }

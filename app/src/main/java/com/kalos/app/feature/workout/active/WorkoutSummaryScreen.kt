@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -32,8 +31,11 @@ import com.kalos.app.R
 import com.kalos.app.core.ui.component.EditWorkoutSetDialog
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
+import com.kalos.app.core.ui.motion.InterruptibleMotion
+import com.kalos.app.core.ui.motion.rememberHaptics
 import com.kalos.app.feature.workout.CompletedSetLine
 import com.kalos.app.feature.workout.ExerciseSetsScale
 import com.kalos.app.feature.workout.SessionStats
@@ -43,8 +45,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.kalos.app.core.ui.motion.InterruptibleMotion
-import com.kalos.app.core.ui.motion.rememberHaptics
 
 @Composable
 fun WorkoutSummaryScreen(
@@ -106,7 +106,7 @@ fun WorkoutSummaryScreen(
                         eyebrow = stringResource(R.string.training_summary_eyebrow),
                         rising = animate && log != null,
                         navigation = {
-                            IconButton(onClick = close) {
+                            KalosIconButton(onClick = close) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                             }
                         },

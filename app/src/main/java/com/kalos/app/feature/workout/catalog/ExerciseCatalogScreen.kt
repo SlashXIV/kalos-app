@@ -9,21 +9,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,14 +30,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
-import com.kalos.app.core.ui.component.KalosFilterChip
+import com.kalos.app.core.domain.model.ExerciseType
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.ExerciseListItem
+import com.kalos.app.core.ui.component.KalosFilterChip
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.KalosSearchBar
 import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.theme.KalosShape
 import com.kalos.app.navigation.Screen
-import com.kalos.app.core.domain.model.ExerciseType
 
 // Valeurs de filtre = valeurs stockées dans le catalogue (comparées telles quelles par le ViewModel).
 private val MUSCLE_FILTERS = listOf("Pectoraux", "Grand dorsal", "Épaules", "Biceps", "Triceps", "Quadriceps", "Ischio-jambiers", "Fessiers", "Abdominaux", "Mollets", "Cardio", "Trapèzes", "Érecteurs")
@@ -99,7 +94,7 @@ fun ExerciseCatalogScreen(
                 title = stringResource(if (inBuilderContext) R.string.training_add_exercise else R.string.training_catalog),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },

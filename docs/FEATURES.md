@@ -1,6 +1,6 @@
 # Features
 
-> Version: 4.5.0
+> Version: 4.6.0
 
 Statuses: **Done** · **Partial** · **Planned**
 
@@ -18,6 +18,7 @@ Statuses: **Done** · **Partial** · **Planned**
 | Moments (food added, daily goal reached, set validated and rest, workout finished) | Done | v4.2.0. Event-driven, never looping; a touch freezes the final state (`InterruptibleMotion`); Sobre / « Remove animations » show the final value directly; goal moment once a day (`MomentsStore`); TalkBack announcements at start and end only (`LiveAnnouncement`) |
 | House components | Done | Graduated dial and scales, measure tickets, screen headers, instrument labels, value chips, filter chips, graduated nav bar, charts with adjustable cursor |
 | All UI text in `strings.xml` (French) | Done | `HardcodedUiTextTest` guards against hardcoded text |
+| House dialogs and press feedback | Done | `KalosDialog` (24 dialogs), `PressIndication` instead of the Material ripple, `KalosIconButton` / `KalosTextButton`; `HouseComponentsTest` keeps Material buttons and dialogs out of screens (v4.6.0) |
 | Unsaved input protected in every editor | Done | Asks before leaving, survives process death and rotation (`EditorDraft`), failed saves are said (v4.4.5) |
 | Launcher icon and splash | Done | K on a graduated rule inside a three-arc macro ring; vector source `design/icon/kalos-icon.svg`, themed (monochrome) icon (v4.0.1) |
 | Removal of the unused onboarding screens | Done | Never wired to navigation (dead code); profile is filled from Profile › Edit profile. Database seeding still runs once on first launch |

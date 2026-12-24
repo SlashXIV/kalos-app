@@ -3,7 +3,9 @@ package com.kalos.app.core.ui.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,10 +21,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -127,7 +133,7 @@ fun ScreenHeader(
     }
 }
 
-/** Bouton principal : plein, à l'accent, enfoncement à la pression. */
+/** Bouton principal : plein, à l'accent, enfoncement à la pression. [danger] : en rouge, l'action efface. */
 @Composable
 fun KalosButton(
     text: String,
@@ -135,21 +141,65 @@ fun KalosButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     ghost: Boolean = false,
+    danger: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val label: @Composable RowScope.() -> Unit = {
         FitText(text.uppercase(), style = KalosTheme.type.action)
     }
-    val m = modifier.heightIn(min = 48.dp).pressScale(interaction)
+    val m = modifier.heightIn(min = 48.dp).pressScale(interaction).indication(interaction, LocalIndication.current)
     if (ghost) {
         OutlinedButton(
             onClick, m, enabled = enabled, shape = KalosShape.control, interactionSource = interaction,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danger) colors.error else colors.onSurface),
             content = label,
         )
     } else {
-        Button(onClick, m, enabled = enabled, shape = KalosShape.control, interactionSource = interaction, content = label)
+        Button(
+            onClick, m, enabled = enabled, shape = KalosShape.control, interactionSource = interaction,
+            colors = if (danger) ButtonDefaults.buttonColors(colors.error, colors.onError) else ButtonDefaults.buttonColors(),
+            content = label,
+        )
+    }
+}
+
+/** Bouton d'icône : cible de 48 dp, voile de pression maison. */
+@Composable
+fun KalosIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier.size(48.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        val ink = LocalContentColor.current
+        CompositionLocalProvider(LocalContentColor provides if (enabled) ink else ink.copy(alpha = 0.38f), content = content)
+    }
+}
+
+/** Action écrite dans une ligne ou un en-tête : texte à l'accent, sans cadre. */
+@Composable
+fun KalosTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    CompositionLocalProvider(LocalContentColor provides if (enabled) colors.primary else colors.onSurface.copy(alpha = 0.38f)) {
+        ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+            Row(
+                modifier.heightIn(min = 48.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
     }
 }
 

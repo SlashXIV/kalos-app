@@ -1,7 +1,17 @@
 package com.kalos.app.feature.profile
 
+import com.kalos.app.R
+import com.kalos.app.core.domain.model.*
+import com.kalos.app.core.ui.component.DialogAction
+import com.kalos.app.core.ui.component.FitText
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosNumberField
 import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.component.rememberGuardedBack
+import com.kalos.app.core.ui.theme.KalosShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,18 +27,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import com.kalos.app.R
-import com.kalos.app.core.ui.component.FitText
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.component.SectionLabel
-import com.kalos.app.core.ui.theme.KalosShape
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.core.domain.model.*
-import com.kalos.app.core.ui.component.KalosNumberField
 import kotlinx.coroutines.flow.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,18 +48,12 @@ fun EditProfileScreen(
     }
 
     if (state.askRecalculate) {
-        AlertDialog(
-            onDismissRequest = viewModel::onDismissRecalculate,
-            title = { Text(stringResource(R.string.me_edit_recalculate_title)) },
-            text = { Text(stringResource(R.string.me_edit_recalculate_body)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.onRecalculateAnswer(false) }) { Text(stringResource(R.string.me_edit_recalculate_keep)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.onRecalculateAnswer(true) }) {
-                    Text(stringResource(R.string.me_edit_recalculate_replace), color = MaterialTheme.colorScheme.error)
-                }
-            },
+        KalosDialog(
+            title = stringResource(R.string.me_edit_recalculate_title),
+            message = stringResource(R.string.me_edit_recalculate_body),
+            onDismiss = viewModel::onDismissRecalculate,
+            confirm = DialogAction(stringResource(R.string.me_edit_recalculate_keep)) { viewModel.onRecalculateAnswer(false) },
+            dismiss = DialogAction(stringResource(R.string.me_edit_recalculate_replace), danger = true) { viewModel.onRecalculateAnswer(true) },
         )
     }
 
@@ -74,12 +71,12 @@ fun EditProfileScreen(
                 title = stringResource(R.string.me_profile_nav_edit),
                 small = true,
                 navigation = {
-                    IconButton(onClick = back) {
+                    KalosIconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
             ) {
-                IconButton(onClick = viewModel::save, enabled = !state.isSaving && state.isValid) {
+                KalosIconButton(onClick = viewModel::save, enabled = !state.isSaving && state.isValid) {
                     Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_save))
                 }
             }

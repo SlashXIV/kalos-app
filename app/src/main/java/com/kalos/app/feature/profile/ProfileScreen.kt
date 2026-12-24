@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -42,18 +41,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
-import com.kalos.app.core.ui.util.dayLabel
-import com.kalos.app.core.ui.util.formatKg
 import com.kalos.app.core.domain.model.Sex
 import com.kalos.app.core.ui.component.FitText
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.component.Swatch
 import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.dayLabel
 import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.formatKg
 import com.kalos.app.navigation.Screen
 import java.time.LocalDate
 import kotlin.math.abs
@@ -86,7 +86,7 @@ fun ProfileScreen(
                         stringResource(if (profile.sex == Sex.MALE) R.string.me_sex_male else R.string.me_sex_female)
                 } else stringResource(R.string.nav_profile),
             ) {
-                IconButton(onClick = { navController.navigate(Screen.Settings.route) }) {
+                KalosIconButton(onClick = { navController.navigate(Screen.Settings.route) }) {
                     Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.me_settings_title))
                 }
             }

@@ -2,6 +2,17 @@
 
 ---
 
+## v4.6.0 — 24 December 2026
+
+### Changed — dialogues et pression
+
+- **Dialogues de Kalos** : titre d'affiche souligné d'une graduation, vrais boutons à la place des liens, rouge quand l'action efface. Ils passent l'un sous l'autre quand la place manque (grande police, libellés longs).
+- **Clavier ouvert, un grand dialogue rétrécit** et garde ses boutons à l'écran ; ils passaient derrière le clavier.
+- **Plus de carré gris ni de cercle sous le doigt** : un voile discret, aux coins arrondis, marque la pression partout de la même façon.
+- Les menus ont un filet : en sombre, ils se confondaient avec la carte du dessous.
+
+---
+
 ## v4.5.0 — 24 December 2026
 
 ### Added — réglage

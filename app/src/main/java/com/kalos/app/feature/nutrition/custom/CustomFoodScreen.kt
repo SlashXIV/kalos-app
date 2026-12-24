@@ -1,6 +1,16 @@
 package com.kalos.app.feature.nutrition.custom
 
+import com.kalos.app.R
+import com.kalos.app.core.ui.component.DialogAction
+import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosNumberField
+import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.component.rememberGuardedBack
+import com.kalos.app.core.ui.theme.KalosShape
+import com.kalos.app.core.ui.util.parseAmountInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -20,13 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.R
-import com.kalos.app.core.ui.util.parseAmountInput
-import com.kalos.app.core.ui.component.KalosButton
-import com.kalos.app.core.ui.component.KalosNumberField
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.component.SectionLabel
-import com.kalos.app.core.ui.theme.KalosShape
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
@@ -51,32 +54,20 @@ fun CustomFoodScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(stringResource(R.string.food_delete_title)) },
-            text = { Text(stringResource(R.string.food_delete_body)) },
-            confirmButton = {
-                TextButton(onClick = { showDeleteConfirm = false; viewModel.delete() }) {
-                    Text(stringResource(R.string.food_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
+        KalosDialog(
+            title = stringResource(R.string.food_delete_title),
+            message = stringResource(R.string.food_delete_body),
+            onDismiss = { showDeleteConfirm = false },
+            confirm = DialogAction(stringResource(R.string.food_delete), danger = true) { showDeleteConfirm = false; viewModel.delete() },
         )
     }
 
     state.duplicateFood?.let { duplicate ->
-        AlertDialog(
-            onDismissRequest = viewModel::onDismissDuplicate,
-            title = { Text(stringResource(R.string.food_duplicate_title)) },
-            text = { Text(stringResource(R.string.food_duplicate_body, duplicate.name)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::onConfirmSaveAnyway) { Text(stringResource(R.string.food_duplicate_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissDuplicate) { Text(stringResource(R.string.action_cancel)) }
-            },
+        KalosDialog(
+            title = stringResource(R.string.food_duplicate_title),
+            message = stringResource(R.string.food_duplicate_body, duplicate.name),
+            onDismiss = viewModel::onDismissDuplicate,
+            confirm = DialogAction(stringResource(R.string.food_duplicate_confirm), onClick = viewModel::onConfirmSaveAnyway),
         )
     }
 
@@ -97,13 +88,13 @@ fun CustomFoodScreen(
                 title = stringResource(if (state.isEditing) R.string.food_custom_title_edit else R.string.food_custom_title_new),
                 small = true,
                 navigation = {
-                    IconButton(onClick = back) {
+                    KalosIconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
             ) {
                 if (state.isEditing) {
-                    IconButton(onClick = { showDeleteConfirm = true }) {
+                    KalosIconButton(onClick = { showDeleteConfirm = true }) {
                         Icon(
                             Icons.Filled.Delete,
                             contentDescription = stringResource(R.string.food_delete),

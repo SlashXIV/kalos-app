@@ -30,12 +30,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
@@ -44,7 +42,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,19 +67,28 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
-import com.kalos.app.core.ui.util.formatKg
 import com.kalos.app.core.domain.model.ExerciseReference
 import com.kalos.app.core.domain.model.ExerciseStatus
 import com.kalos.app.core.domain.model.ExerciseTrackingMode
+import com.kalos.app.core.ui.component.DialogAction
 import com.kalos.app.core.ui.component.Graduation
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.KalosNumberField
+import com.kalos.app.core.ui.component.KalosTextButton
 import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.rememberNotificationAccess
+import com.kalos.app.core.ui.motion.LiveAnnouncement
+import com.kalos.app.core.ui.motion.LocalMotionLevel
+import com.kalos.app.core.ui.motion.Motion
 import com.kalos.app.core.ui.motion.RollingDigits
+import com.kalos.app.core.ui.motion.rememberHaptics
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.formatElapsedSince
+import com.kalos.app.core.ui.util.formatKg
 import com.kalos.app.core.ui.util.formatSecsAsDuration
 import com.kalos.app.core.ui.util.toDurationInput
 import com.kalos.app.feature.workout.formatClock
@@ -93,11 +99,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.LifecycleStartEffect
-import com.kalos.app.core.ui.component.rememberNotificationAccess
-import com.kalos.app.core.ui.motion.LiveAnnouncement
-import com.kalos.app.core.ui.motion.LocalMotionLevel
-import com.kalos.app.core.ui.motion.Motion
-import com.kalos.app.core.ui.motion.rememberHaptics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberCoroutineScope
@@ -201,12 +202,12 @@ fun ActiveWorkoutScreen(
                 small = true,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },
             ) {
-                TextButton(onClick = { showFinishDialog = true }, enabled = !state.isSaving) {
+                KalosTextButton(onClick = { showFinishDialog = true }, enabled = !state.isSaving) {
                     Text(stringResource(R.string.training_finish), style = KalosTheme.type.action)
                 }
             }
@@ -248,63 +249,43 @@ fun ActiveWorkoutScreen(
     if (state.confirmReplaceExercise != null) {
         val currentName = state.exercises.getOrNull(state.confirmReplaceExIndex)
             ?.templateExercise?.exercise?.name ?: ""
-        AlertDialog(
-            onDismissRequest = viewModel::cancelReplace,
-            title = { Text(stringResource(R.string.training_replace_title)) },
-            text = { Text(stringResource(R.string.training_replace_body, currentName)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmReplace) {
-                    Text(stringResource(R.string.training_replace), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::cancelReplace) { Text(stringResource(R.string.action_cancel)) }
-            },
+        KalosDialog(
+            title = stringResource(R.string.training_replace_title),
+            message = stringResource(R.string.training_replace_body, currentName),
+            onDismiss = viewModel::cancelReplace,
+            confirm = DialogAction(stringResource(R.string.training_replace), danger = true, onClick = viewModel::confirmReplace),
         )
     }
 
     if (state.resumeAvailable) {
         val timeLabel = formatElapsedSince(state.resumeStartedAt)
-        AlertDialog(
-            onDismissRequest = { navController.popBackStack() },  // ni reprendre ni effacer
-            title = { Text(stringResource(R.string.training_in_progress)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.training_resume_body, state.templateName.ifBlank { stringResource(R.string.training_free_workout) }, timeLabel))
-                    if (state.resumeIsStale) {
-                        Text(
-                            stringResource(R.string.training_resume_stale),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::resumeDraft) { Text(stringResource(R.string.training_resume)) }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::discardDraftAndStart) {
-                    Text(stringResource(R.string.training_new_workout), color = MaterialTheme.colorScheme.error)
-                }
-            },
-        )
+        KalosDialog(
+            title = stringResource(R.string.training_in_progress),
+            onDismiss = { navController.popBackStack() },  // ni reprendre ni effacer
+            confirm = DialogAction(stringResource(R.string.training_resume), onClick = viewModel::resumeDraft),
+            dismiss = DialogAction(stringResource(R.string.training_new_workout), danger = true, onClick = viewModel::discardDraftAndStart),
+        ) {
+            Text(stringResource(R.string.training_resume_body, state.templateName.ifBlank { stringResource(R.string.training_free_workout) }, timeLabel))
+            if (state.resumeIsStale) {
+                Text(
+                    stringResource(R.string.training_resume_stale),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
     }
 
     if (showFinishDialog) {
-        AlertDialog(
-            onDismissRequest = { showFinishDialog = false },
-            title = { Text(stringResource(R.string.training_finish_title)) },
-            text = { Text(stringResource(R.string.training_finish_body)) },
-            confirmButton = {
-                TextButton(onClick = {
+        KalosDialog(
+            title = stringResource(R.string.training_finish_title),
+            message = stringResource(R.string.training_finish_body),
+            onDismiss = { showFinishDialog = false },
+            confirm = DialogAction(stringResource(R.string.training_finish)) {
                     showFinishDialog = false
                     viewModel.finish()
-                }) { Text(stringResource(R.string.training_finish)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showFinishDialog = false }) { Text(stringResource(R.string.training_continue)) }
-            },
+                },
+            dismiss = DialogAction(stringResource(R.string.training_continue)) { showFinishDialog = false },
         )
     }
 
@@ -362,7 +343,7 @@ private fun ActiveContent(
                     )
                 }
             }
-            IconButton(onClick = viewModel::openAddPicker) {
+            KalosIconButton(onClick = viewModel::openAddPicker) {
                 Icon(Icons.Filled.Add, stringResource(R.string.training_add_exercise), tint = accent)
             }
         }
@@ -523,7 +504,7 @@ private fun ExerciseActionBar(
                     // Undo is only possible while the original is still in memory
                     // (lost after an app kill — the draft doesn't persist it).
                     if (ep.originalTemplateExercise != null) {
-                        TextButton(onClick = onUndoReplace) { Text(stringResource(R.string.action_cancel)) }
+                        KalosTextButton(onClick = onUndoReplace) { Text(stringResource(R.string.action_cancel)) }
                     }
                 }
             }
@@ -565,7 +546,7 @@ private fun SetRow(
     val actions: @Composable RowScope.() -> Unit = {
         SetStamp(setNumber, set.isCompleted, onToggleComplete)
         if (onRemove != null) {
-            IconButton(onClick = onRemove) {
+            KalosIconButton(onClick = onRemove) {
                 Icon(
                     Icons.Filled.Remove,
                     stringResource(R.string.training_remove_set, setNumber),
@@ -716,7 +697,7 @@ private fun RestBar(secsLeft: Int, totalSecs: Int, onSkip: () -> Unit) {
                 RollingDigits(formatClock(secsLeft), style = KalosTheme.type.metricLarge)
             }
         }
-        TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp)) {
+        KalosTextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.training_skip_rest), style = KalosTheme.type.action, textAlign = TextAlign.Center)
         }
     }

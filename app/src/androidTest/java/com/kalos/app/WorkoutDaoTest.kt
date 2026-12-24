@@ -71,12 +71,12 @@ class WorkoutDaoTest {
         // Seules la séance et ses exercices changent, pas la table des programmes : la liste suit quand même.
         templateDao.upsert(WorkoutTemplateEntity(id = templateId, name = "Jambes lourdes"))
         templateDao.upsertExercise(WorkoutTemplateExEntity(templateId = templateId, exerciseId = exerciseId, orderIndex = 0))
-        val updated = withTimeout(5_000) {
+        withTimeout(5_000) {
             var w = emissions.receive()
-            while (w.template?.exerciseCount != 1) w = emissions.receive()
+            // Le nom et le nombre d'exercices viennent de deux lectures : ils peuvent arriver l'un après l'autre.
+            while (w.template?.exerciseCount != 1 || w.template?.name != "Jambes lourdes") w = emissions.receive()
             w
         }
-        assertEquals("Jambes lourdes", updated.template?.name)
         collector.cancel()
     }
 

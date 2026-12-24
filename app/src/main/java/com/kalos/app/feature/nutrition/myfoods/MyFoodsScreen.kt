@@ -18,8 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
 import com.kalos.app.core.domain.model.Food
+import com.kalos.app.core.ui.component.DialogAction
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.FoodListItem
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.KalosSearchBar
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.navigation.Screen
@@ -34,18 +37,11 @@ fun MyFoodsScreen(
     var pendingDelete by remember { mutableStateOf<Food?>(null) }
 
     pendingDelete?.let { food ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.food_delete_title)) },
-            text = { Text(stringResource(R.string.food_delete_named_body, food.name)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.delete(food); pendingDelete = null }) {
-                    Text(stringResource(R.string.food_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
+        KalosDialog(
+            title = stringResource(R.string.food_delete_title),
+            message = stringResource(R.string.food_delete_named_body, food.name),
+            onDismiss = { pendingDelete = null },
+            confirm = DialogAction(stringResource(R.string.food_delete), danger = true) { viewModel.delete(food); pendingDelete = null },
         )
     }
 
@@ -60,12 +56,12 @@ fun MyFoodsScreen(
                 title = stringResource(R.string.food_my_foods),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
             ) {
-                IconButton(onClick = { navController.navigate(Screen.CustomFood.create()) }) {
+                KalosIconButton(onClick = { navController.navigate(Screen.CustomFood.create()) }) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.food_create_action))
                 }
             }
@@ -90,14 +86,14 @@ fun MyFoodsScreen(
                             onClick = { navController.navigate(Screen.CustomFood.edit(food.id)) },
                             trailingContent = {
                                 Row {
-                                    IconButton(onClick = { navController.navigate(Screen.CustomFood.edit(food.id)) }) {
+                                    KalosIconButton(onClick = { navController.navigate(Screen.CustomFood.edit(food.id)) }) {
                                         Icon(
                                             Icons.Filled.Edit,
                                             contentDescription = stringResource(R.string.food_edit_named, food.name),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
-                                    IconButton(onClick = { pendingDelete = food }) {
+                                    KalosIconButton(onClick = { pendingDelete = food }) {
                                         Icon(
                                             Icons.Filled.Delete,
                                             contentDescription = stringResource(R.string.food_delete_named, food.name),

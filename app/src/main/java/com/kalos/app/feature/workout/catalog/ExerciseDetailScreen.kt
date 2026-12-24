@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -29,19 +28,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.kalos.app.R
-import kotlin.math.roundToInt
-import androidx.compose.ui.semantics.contentDescription
-import com.kalos.app.core.domain.usecase.EstimateOneRepMaxUseCase
 import com.kalos.app.core.domain.model.RepRecord
-import com.kalos.app.core.ui.util.formatKg
+import com.kalos.app.core.domain.usecase.EstimateOneRepMaxUseCase
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.MeChartStyle
 import com.kalos.app.core.ui.component.MeSeriesChart
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.formatKg
 import com.kalos.app.feature.workout.logDateShort
+import kotlin.math.roundToInt
+import androidx.compose.ui.semantics.contentDescription
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import androidx.compose.runtime.getValue
@@ -90,7 +90,7 @@ fun ExerciseDetailScreen(
                 eyebrow = exercise?.let { listOf(it.primaryMuscle, it.type.label, it.level.label).filter { s -> s.isNotBlank() }.joinToString(" · ") },
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },

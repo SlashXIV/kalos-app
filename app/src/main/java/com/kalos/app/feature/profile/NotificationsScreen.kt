@@ -22,19 +22,22 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.kalos.app.R
+import com.kalos.app.core.ui.component.DialogAction
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.NotificationsBlockedCard
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.component.ValueChip
-import com.kalos.app.core.ui.component.NotificationsBlockedCard
 import com.kalos.app.core.ui.component.rememberNotificationAccess
 import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.navigation.Screen
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.navigation.Screen
 
 @Composable
 fun NotificationsScreen(
@@ -49,33 +52,23 @@ fun NotificationsScreen(
 
     if (showHourDialog) {
         var sliderHour by remember { mutableFloatStateOf(state.notifHour.toFloat()) }
-        AlertDialog(
-            onDismissRequest = { showHourDialog = false },
-            title = { Text(stringResource(R.string.me_notif_program_hour_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.me_hour_value, sliderHour.toInt()),
-                        style = KalosTheme.type.metricLarge,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics { },
-                    )
-                    HourSlider(sliderHour, onChange = { sliderHour = it })
-                    Text(
-                        stringResource(R.string.me_notif_program_hour_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.setNotifHour(sliderHour.toInt()); showHourDialog = false }) {
-                    Text(stringResource(R.string.action_validate))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showHourDialog = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
+        KalosDialog(
+            title = stringResource(R.string.me_notif_program_hour_title),
+            onDismiss = { showHourDialog = false },
+            confirm = DialogAction(stringResource(R.string.action_validate)) { viewModel.setNotifHour(sliderHour.toInt()); showHourDialog = false },
+        ) {
+            Text(
+                stringResource(R.string.me_hour_value, sliderHour.toInt()),
+                style = KalosTheme.type.metricLarge,
+                modifier = Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics { },
+            )
+            HourSlider(sliderHour, onChange = { sliderHour = it })
+            Text(
+                stringResource(R.string.me_notif_program_hour_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
@@ -92,7 +85,7 @@ fun NotificationsScreen(
                 title = stringResource(R.string.me_settings_notifications),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    KalosIconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
@@ -214,7 +207,7 @@ private fun ProgramReminderRow(
             }
             Switch(checked = entry.reminderEnabled, onCheckedChange = null)
         }
-        IconButton(onClick = onDetail) {
+        KalosIconButton(onClick = onDetail) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = stringResource(R.string.me_notif_program_detail, entry.name),

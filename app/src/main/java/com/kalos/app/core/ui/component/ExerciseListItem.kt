@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,10 +50,10 @@ fun ExerciseListItem(
             )
         }
         when {
-            onInfoClick != null -> IconButton(onClick = onInfoClick) {
+            onInfoClick != null -> KalosIconButton(onClick = onInfoClick) {
                 Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.training_details_named, exercise.name), tint = muted)
             }
-            onFavoriteClick != null -> IconButton(onClick = onFavoriteClick) {
+            onFavoriteClick != null -> KalosIconButton(onClick = onFavoriteClick) {
                 Icon(
                     if (exercise.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = stringResource(

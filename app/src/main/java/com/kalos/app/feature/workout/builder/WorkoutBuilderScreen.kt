@@ -1,7 +1,21 @@
 package com.kalos.app.feature.workout.builder
 
+import com.kalos.app.R
+import com.kalos.app.core.ui.component.DialogAction
+import com.kalos.app.core.ui.component.EmptyState
+import com.kalos.app.core.ui.component.InstrumentLabel
+import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosNumberField
 import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.component.rememberGuardedBack
+import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.navigation.Screen
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,19 +35,16 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,16 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.R
-import com.kalos.app.core.ui.component.EmptyState
-import com.kalos.app.core.ui.component.InstrumentLabel
-import com.kalos.app.core.ui.component.KalosButton
-import com.kalos.app.core.ui.component.KalosCard
-import com.kalos.app.core.ui.component.KalosNumberField
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.component.SectionLabel
-import com.kalos.app.core.ui.theme.KalosTheme
-import com.kalos.app.navigation.Screen
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -94,41 +95,33 @@ fun WorkoutBuilderScreen(
     editingExerciseIndex?.let { idx ->
         if (idx < state.exercises.size) {
             val te = state.exercises[idx]
-            AlertDialog(
-                onDismissRequest = { editingExerciseIndex = null },
-                title = { Text(te.exercise.name, style = MaterialTheme.typography.titleMedium) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        KalosNumberField(
-                            value = editSets,
-                            onValueChange = { editSets = it.filter(Char::isDigit) },
-                            label = { Text(stringResource(R.string.training_sets_label)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        KalosNumberField(
-                            value = editReps,
-                            onValueChange = { editReps = it.filter(Char::isDigit) },
-                            label = { Text(stringResource(R.string.training_reps_label)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
+            KalosDialog(
+                title = te.exercise.name,
+                onDismiss = { editingExerciseIndex = null },
+                confirm = DialogAction(stringResource(R.string.action_validate)) {
                         viewModel.updateExerciseParams(
                             idx,
                             editSets.toIntOrNull() ?: te.defaultSets,
                             editReps.toIntOrNull() ?: te.defaultReps,
                         )
                         editingExerciseIndex = null
-                    }) { Text(stringResource(R.string.action_validate)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { editingExerciseIndex = null }) { Text(stringResource(R.string.action_cancel)) }
-                },
-            )
+                    },
+            ) {
+                KalosNumberField(
+                    value = editSets,
+                    onValueChange = { editSets = it.filter(Char::isDigit) },
+                    label = { Text(stringResource(R.string.training_sets_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                KalosNumberField(
+                    value = editReps,
+                    onValueChange = { editReps = it.filter(Char::isDigit) },
+                    label = { Text(stringResource(R.string.training_reps_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 
@@ -146,12 +139,12 @@ fun WorkoutBuilderScreen(
                     title = stringResource(if (templateId > 0) R.string.training_edit_workout else R.string.training_new_workout),
                     small = true,
                     navigation = {
-                        IconButton(onClick = back) {
+                        KalosIconButton(onClick = back) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
                 ) {
-                    IconButton(onClick = viewModel::save, enabled = state.canSave) {
+                    KalosIconButton(onClick = viewModel::save, enabled = state.canSave) {
                         Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_save))
                     }
                 }
@@ -228,20 +221,20 @@ fun WorkoutBuilderScreen(
                         }
                         // Réordonner sans glisser-déposer ; cibles de 48 dp.
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            IconButton(onClick = { viewModel.moveExercise(index, -1) }, enabled = index > 0) {
+                            KalosIconButton(onClick = { viewModel.moveExercise(index, -1) }, enabled = index > 0) {
                                 Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.training_move_up, te.exercise.name))
                             }
-                            IconButton(onClick = { viewModel.moveExercise(index, 1) }, enabled = index < state.exercises.size - 1) {
+                            KalosIconButton(onClick = { viewModel.moveExercise(index, 1) }, enabled = index < state.exercises.size - 1) {
                                 Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.training_move_down, te.exercise.name))
                             }
-                            IconButton(onClick = {
+                            KalosIconButton(onClick = {
                                 editingExerciseIndex = index
                                 editSets = te.defaultSets.toString()
                                 editReps = te.defaultReps.toString()
                             }) {
                                 Icon(Icons.Filled.Edit, stringResource(R.string.training_edit_named, te.exercise.name), tint = muted, modifier = Modifier.size(20.dp))
                             }
-                            IconButton(onClick = { viewModel.removeExercise(index) }) {
+                            KalosIconButton(onClick = { viewModel.removeExercise(index) }) {
                                 // Discret par ligne ; le rouge est réservé aux confirmations.
                                 Icon(Icons.Outlined.Delete, stringResource(R.string.training_delete_named, te.exercise.name), tint = muted, modifier = Modifier.size(20.dp))
                             }
@@ -312,6 +305,7 @@ private fun ProgramLinkSection(
                 ExposedDropdownMenu(
                     expanded = programExpanded,
                     onDismissRequest = { programExpanded = false },
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     DropdownMenuItem(
                         text = { Text(none) },
@@ -357,6 +351,7 @@ private fun ProgramLinkSection(
                     ExposedDropdownMenu(
                         expanded = dayExpanded,
                         onDismissRequest = { dayExpanded = false },
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         days.forEachIndexed { idx, day ->
                             DropdownMenuItem(

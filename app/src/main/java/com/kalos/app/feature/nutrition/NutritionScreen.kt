@@ -1,9 +1,39 @@
 package com.kalos.app.feature.nutrition
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.kalos.app.R
+import com.kalos.app.core.domain.model.Food
+import com.kalos.app.core.domain.model.KcalZone
+import com.kalos.app.core.domain.model.MealEntry
+import com.kalos.app.core.domain.model.MealItem
+import com.kalos.app.core.domain.model.MealType
 import com.kalos.app.core.domain.model.NutritionGoal
+import com.kalos.app.core.ui.component.DialogAction
+import com.kalos.app.core.ui.component.FitText
+import com.kalos.app.core.ui.component.GraduatedDial
+import com.kalos.app.core.ui.component.InstrumentLabel
+import com.kalos.app.core.ui.component.KalosButton
+import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosDialog
+import com.kalos.app.core.ui.component.KalosIconButton
+import com.kalos.app.core.ui.component.KalosNumberField
+import com.kalos.app.core.ui.component.MeasureRow
+import com.kalos.app.core.ui.component.MeasureTicket
+import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.TicketLine
+import com.kalos.app.core.ui.component.ValueChip
+import com.kalos.app.core.ui.motion.InterruptibleMotion
+import com.kalos.app.core.ui.motion.LocalMotionLevel
+import com.kalos.app.core.ui.motion.Motion
+import com.kalos.app.core.ui.motion.rememberHaptics
+import com.kalos.app.core.ui.theme.KalosTheme
+import com.kalos.app.core.ui.util.amountSpoken
+import com.kalos.app.core.ui.util.dayLabel
+import com.kalos.app.core.ui.util.formatGroupedInt
+import com.kalos.app.core.ui.util.kcalSpoken
+import com.kalos.app.core.ui.util.unitRes
+import com.kalos.app.navigation.Screen
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,19 +57,17 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +76,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -64,30 +93,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kalos.app.R
-import com.kalos.app.core.ui.util.kcalSpoken
-import com.kalos.app.core.ui.util.amountSpoken
-import com.kalos.app.core.ui.util.unitRes
-import com.kalos.app.core.ui.util.dayLabel
-import com.kalos.app.core.domain.model.Food
-import com.kalos.app.core.domain.model.MealEntry
-import com.kalos.app.core.domain.model.MealItem
-import com.kalos.app.core.domain.model.MealType
-import com.kalos.app.core.ui.component.FitText
-import com.kalos.app.core.ui.component.GraduatedDial
-import com.kalos.app.core.ui.component.InstrumentLabel
-import com.kalos.app.core.ui.component.KalosButton
-import com.kalos.app.core.ui.component.KalosCard
-import com.kalos.app.core.ui.component.KalosNumberField
-import com.kalos.app.core.ui.component.MeasureRow
-import com.kalos.app.core.ui.component.MeasureTicket
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.component.TicketLine
-import com.kalos.app.core.ui.component.ValueChip
-import com.kalos.app.core.ui.motion.rememberHaptics
-import com.kalos.app.core.ui.theme.KalosTheme
-import com.kalos.app.core.ui.util.formatGroupedInt
-import com.kalos.app.navigation.Screen
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import kotlinx.coroutines.launch
@@ -102,10 +107,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
-import com.kalos.app.core.domain.model.KcalZone
-import com.kalos.app.core.ui.motion.InterruptibleMotion
-import com.kalos.app.core.ui.motion.LocalMotionLevel
-import com.kalos.app.core.ui.motion.Motion
 import kotlinx.coroutines.delay
 
 @Composable
@@ -144,67 +145,59 @@ fun NutritionScreen(
     var saveForMeal by remember { mutableStateOf<MealType?>(null) }
 
     applyForMeal?.let { mealType ->
-        AlertDialog(
-            onDismissRequest = { applyForMeal = null },
-            title = { Text(stringResource(R.string.favorite_apply_title)) },
-            text = {
-                if (templates.isEmpty()) {
-                    Text(stringResource(R.string.favorite_apply_empty))
-                } else {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        templates.forEach { t ->
-                            ListItem(
-                                headlineContent = { Text(t.name) },
-                                supportingContent = {
-                                    Text(
-                                        pluralStringResource(
-                                            R.plurals.favorite_summary, t.items.size, t.items.size,
-                                            formatGroupedInt(t.totalKcal.roundToInt()),
-                                        ),
-                                        style = KalosTheme.type.metricSmall,
-                                    )
-                                },
-                                modifier = Modifier.clickable {
-                                    viewModel.applyTemplate(mealType, t.id)
-                                    applyForMeal = null
-                                    snack(context.getString(R.string.favorite_added, t.name))
-                                },
-                            )
-                        }
+        KalosDialog(
+            title = stringResource(R.string.favorite_apply_title),
+            onDismiss = { applyForMeal = null },
+            dismiss = DialogAction(stringResource(R.string.action_close)) { applyForMeal = null },
+        ) {
+            if (templates.isEmpty()) {
+                Text(stringResource(R.string.favorite_apply_empty))
+            } else {
+                Column {
+                    templates.forEach { t ->
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = { Text(t.name) },
+                            supportingContent = {
+                                Text(
+                                    pluralStringResource(
+                                        R.plurals.favorite_summary, t.items.size, t.items.size,
+                                        formatGroupedInt(t.totalKcal.roundToInt()),
+                                    ),
+                                    style = KalosTheme.type.metricSmall,
+                                )
+                            },
+                            modifier = Modifier.clickable {
+                                viewModel.applyTemplate(mealType, t.id)
+                                applyForMeal = null
+                                snack(context.getString(R.string.favorite_added, t.name))
+                            },
+                        )
                     }
                 }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { applyForMeal = null }) { Text(stringResource(R.string.action_close)) } },
-        )
+            }
+        }
     }
 
     saveForMeal?.let { mealType ->
         var name by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { saveForMeal = null },
-            title = { Text(stringResource(R.string.favorite_save_title)) },
-            text = {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.favorite_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = name.isNotBlank(),
-                    onClick = {
+        KalosDialog(
+            title = stringResource(R.string.favorite_save_title),
+            onDismiss = { saveForMeal = null },
+            confirm = DialogAction(stringResource(R.string.action_save), enabled = name.isNotBlank()) {
                         viewModel.saveMealAsFavorite(mealType, name)
                         saveForMeal = null
                         snack(context.getString(R.string.favorite_saved))
                     },
-                ) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = { TextButton(onClick = { saveForMeal = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.favorite_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 
     val date = remember(state.date) { LocalDate.parse(state.date) }
@@ -228,29 +221,29 @@ fun NutritionScreen(
                     title = title,
                     eyebrow = eyebrow,
                     navigation = if (initialDate != null) ({
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        KalosIconButton(onClick = { navController.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }) else null,
                 ) {
-                    IconButton(onClick = viewModel::goToPreviousDay) {
+                    KalosIconButton(onClick = viewModel::goToPreviousDay) {
                         Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.day_previous))
                     }
                     if (!state.isToday) {
-                        IconButton(onClick = viewModel::goToNextDay) {
+                        KalosIconButton(onClick = viewModel::goToNextDay) {
                             Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.day_next))
                         }
                     }
                     if (initialDate == null) {
-                        IconButton(onClick = { navController.navigate(Screen.NutritionHistory.route) }) {
+                        KalosIconButton(onClick = { navController.navigate(Screen.NutritionHistory.route) }) {
                             Icon(Icons.Filled.BarChart, contentDescription = stringResource(R.string.action_history))
                         }
                     }
                     var menuExpanded by remember { mutableStateOf(false) }
-                    IconButton(onClick = { menuExpanded = true }) {
+                    KalosIconButton(onClick = { menuExpanded = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
                     }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                         if (!state.isToday) DropdownMenuItem(
                             text = { Text(stringResource(R.string.day_back_to_today)) },
                             onClick = { menuExpanded = false; viewModel.goToToday() },
@@ -473,14 +466,14 @@ private fun MealTicket(
                 )
             }
             var menuExpanded by remember { mutableStateOf(false) }
-            IconButton(onClick = { menuExpanded = true }) {
+            KalosIconButton(onClick = { menuExpanded = true }) {
                 Icon(
                     Icons.Filled.MoreVert,
                     contentDescription = stringResource(R.string.meal_options, mealType.label),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.favorite_apply_title)) },
                     leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null) },
@@ -506,7 +499,7 @@ private fun MealTicket(
                     value = kcal,
                     spoken = stringResource(R.string.meal_item_spoken, item.food.name, amountSpoken(item.food, item.totalAmountG.roundToInt()), kcalSpoken(item.totalKcal.roundToInt())),
                 ) {
-                    IconButton(onClick = { onRemoveItem(item.last) }) {
+                    KalosIconButton(onClick = { onRemoveItem(item.last) }) {
                         Icon(
                             Icons.Filled.Close,
                             contentDescription = stringResource(R.string.meal_item_remove, item.food.name),
@@ -579,7 +572,7 @@ private fun HydrationCard(
                 )
             }
             if (isGoalEditable) {
-                IconButton(onClick = { showGoalDialog = true }) {
+                KalosIconButton(onClick = { showGoalDialog = true }) {
                     Icon(
                         Icons.Filled.Edit,
                         contentDescription = stringResource(R.string.water_goal_edit),
@@ -640,29 +633,25 @@ private fun WaterAmountDialog(
     var value by remember { mutableStateOf(initialValue) }
     val amount = value.trim().toIntOrNull()?.takeIf { it in allowed && it != 0 }
     val isError = value.isNotBlank() && amount == null
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                KalosNumberField(
-                    value = value,
-                    onValueChange = { value = it },
-                    suffix = { Text(stringResource(R.string.unit_ml)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    isError = isError,
-                    supportingText = if (isError) ({ Text(stringResource(R.string.water_range, allowed.first, allowed.last)) }) else null,
-                    // Le titre de la fenêtre nomme le champ, sinon TalkBack dit seulement « champ de saisie ».
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
-                )
-                if (hint != null) {
-                    Text(hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { amount?.let(onConfirm) }, enabled = amount != null) { Text(stringResource(R.string.action_validate)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+    KalosDialog(
+        title = title,
+        onDismiss = onDismiss,
+        confirm = DialogAction(stringResource(R.string.action_validate), enabled = amount != null) { amount?.let(onConfirm) },
+    ) {
+        KalosNumberField(
+            value = value,
+            onValueChange = { value = it },
+            suffix = { Text(stringResource(R.string.unit_ml)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = isError,
+            supportingText = if (isError) ({ Text(stringResource(R.string.water_range, allowed.first, allowed.last)) }) else null,
+            // Le titre de la fenêtre nomme le champ, sinon TalkBack dit seulement « champ de saisie ».
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
+        )
+        if (hint != null) {
+            Text(hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 // texte-technique : résumé copié dans le presse-papiers, au format texte brut.

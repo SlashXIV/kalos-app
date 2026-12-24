@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,6 +43,7 @@ import com.kalos.app.core.domain.model.WorkoutLog
 import com.kalos.app.core.domain.model.WorkoutSet
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.KalosTextButton
 import com.kalos.app.core.ui.component.MeSeriesChart
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.theme.KalosTheme
@@ -119,7 +119,7 @@ private fun WorkoutHistoryContent(
                 item(key = "copy") {
                     // Action libellée plutôt qu'une icône seule : « copier quoi ? » a une réponse visible.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onCopyClick) {
+                        KalosTextButton(onClick = onCopyClick) {
                             Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.training_copy_history), style = KalosTheme.type.action)

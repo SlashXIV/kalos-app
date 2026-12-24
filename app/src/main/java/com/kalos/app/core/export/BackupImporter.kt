@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import com.kalos.app.core.data.DietaryPreferencesStore
+import com.kalos.app.core.data.ThemePreferenceStore
 import com.kalos.app.core.data.util.normalizeForSearch
 import com.kalos.app.core.database.KalosDatabase
 import com.kalos.app.core.database.dao.ExerciseDao
@@ -12,6 +13,9 @@ import com.kalos.app.core.database.dao.ImportDao
 import com.kalos.app.core.database.entity.*
 import com.kalos.app.core.domain.model.DietaryFilter
 import com.kalos.app.core.domain.repository.WaterRepository
+import com.kalos.app.core.notification.IntelligentReminderScheduler
+import com.kalos.app.core.notification.ReminderScheduler
+import com.kalos.app.core.ui.theme.AppearanceSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
@@ -26,6 +30,9 @@ class BackupImporter @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val dietaryPrefsStore: DietaryPreferencesStore,
     private val waterRepository: WaterRepository,
+    private val themeStore: ThemePreferenceStore,
+    private val reminderScheduler: ReminderScheduler,
+    private val smartReminderScheduler: IntelligentReminderScheduler,
     @ApplicationContext private val context: Context,
 ) {
     companion object {
@@ -48,7 +55,8 @@ class BackupImporter @Inject constructor(
             stream.readBytes().toString(Charsets.UTF_8)
         } ?: error("Impossible de lire le fichier")
 
-        val backup = json.decodeFromString<KalosBackup>(raw)
+        val backup = runCatching { json.decodeFromString<KalosBackup>(raw) }
+            .getOrElse { throw IllegalArgumentException("ce fichier n'est pas une sauvegarde Kalos, ou il est abîmé", it) }
 
         require(backup.exportVersion == SUPPORTED_EXPORT_VERSION) {
             "Version du format non supportée (reçu : v${backup.exportVersion}, supporté : v$SUPPORTED_EXPORT_VERSION)"
@@ -67,8 +75,10 @@ class BackupImporter @Inject constructor(
      *   2. Inside a single Room transaction: clear user data, then re-insert.
      *      If any step throws, the transaction rolls back and the previous data
      *      is preserved.
+     *   3. Only then restore the settings (SharedPreferences), which cannot be rolled back.
      *
-     * Seed data (foods with isCustom=false, exercises) is never touched.
+     * Seed rows (foods with isCustom=false, exercises) are never touched, except their
+     * "recent" and "favorite" marks.
      *
      * ID remapping: every entity with an auto-generated PK is inserted with id=0
      * so Room assigns a new ID. A map of old→new IDs is propagated to child rows.
@@ -80,9 +90,12 @@ class BackupImporter @Inject constructor(
         validateReferences(backup, resolveExercise)
 
         // ── 2. Transactional clear + insert (rollback on any failure) ────────
-        database.withTransaction {
+        val programIdMap = database.withTransaction {
             clearAndInsert(backup, resolveExercise)
         }
+
+        // ── 3. Settings, once the data is committed ──────────────────────────
+        restoreSettings(backup, programIdMap)
     }
 
     /**
@@ -159,7 +172,42 @@ class BackupImporter @Inject constructor(
         // out at insert time. No check needed here.
     }
 
-    private suspend fun clearAndInsert(backup: KalosBackup, resolveExercise: (Long) -> Long) {
+    private fun restoreSettings(backup: KalosBackup, programIdMap: Map<Long, Long>) {
+        val restoredFilters = backup.dietaryFilters
+            .mapNotNull { runCatching { DietaryFilter.valueOf(it) }.getOrNull() }
+            .toSet()
+        DietaryFilter.entries.forEach { filter ->
+            dietaryPrefsStore.setFilter(filter, filter in restoredFilters)
+        }
+        waterRepository.setGoalMl(backup.waterGoalMl)
+
+        backup.appearance?.let {
+            themeStore.restore(AppearanceSettings(it.paletteId, it.brightness, it.motion, it.vibrations))
+        }
+        backup.reminders?.let {
+            // Hours outside 0..23 would crash the scheduler at every app start.
+            reminderScheduler.setNotifHour(it.programHour.coerceIn(0, 23))
+            smartReminderScheduler.setNutritionEnabled(it.nutrition)
+            smartReminderScheduler.setWorkoutEnabled(it.workout)
+            smartReminderScheduler.setHydrationEnabled(it.hydration)
+            smartReminderScheduler.setInactivityDays(it.inactivityDays)
+            smartReminderScheduler.setHour(it.smartHour.coerceIn(0, 23))
+            smartReminderScheduler.setEnabled(it.smartEnabled)
+        }
+        // Reminders are stored per program id, and every program just got a new one. Backups older
+        // than v4.4.1 carry no reminder: take the one this device holds under the old id.
+        backup.trainingPrograms.forEach { prog ->
+            val reminder = prog.reminder ?: reminderScheduler.backupOf(prog.id)
+            if (reminder == ProgramReminderBackup()) return@forEach
+            val newId = programIdMap.getValue(prog.id)
+            reminderScheduler.setProgramDayOf(newId, reminder.dayOf)
+            reminderScheduler.setProgramDayBefore(newId, reminder.dayBefore)
+            reminderScheduler.setProgramEnabled(newId, reminder.enabled)
+        }
+    }
+
+    /** Returns the program ids, old → new. */
+    private suspend fun clearAndInsert(backup: KalosBackup, resolveExercise: (Long) -> Long): Map<Long, Long> {
         // ── Clear user data in FK-safe order ─────────────────────────────────
         importDao.clearMealEntries()        // cascades → meal_entry_item
         importDao.clearWorkoutLogs()        // cascades → workout_log_exercise → workout_log_set
@@ -193,14 +241,15 @@ class BackupImporter @Inject constructor(
             )
         }
 
-        // ── SharedPreferences ────────────────────────────────────────────────
-        val restoredFilters = backup.dietaryFilters
-            .mapNotNull { runCatching { DietaryFilter.valueOf(it) }.getOrNull() }
-            .toSet()
-        DietaryFilter.entries.forEach { filter ->
-            dietaryPrefsStore.setFilter(filter, filter in restoredFilters)
+        // ── Marks on catalog rows (the rows themselves are never touched) ────
+        backup.recentFoods?.let { recents ->
+            importDao.clearCatalogRecents()
+            recents.forEach { (id, lastUsedAt) -> foodDao.updateLastUsed(id, lastUsedAt) }
         }
-        waterRepository.setGoalMl(backup.waterGoalMl)
+        backup.favoriteExerciseIds?.let { ids ->
+            importDao.clearFavoriteExercises()
+            ids.forEach { exerciseDao.setFavorite(resolveExercise(it), true) }
+        }
 
         // ── Custom foods — build old_id → new_id map ─────────────────────────
         val foodIdMap = mutableMapOf<Long, Long>()
@@ -332,6 +381,7 @@ class BackupImporter @Inject constructor(
         // Un seul programme actif, comme l'impose activate() : un fichier modifié à la main
         // ou ancien peut en marquer plusieurs, le premier l'emporte.
         val activeProgramId = backup.trainingPrograms.firstOrNull { it.isActive }?.id
+        val programIdMap = mutableMapOf<Long, Long>()
         backup.trainingPrograms.forEach { prog ->
             val newProgId = importDao.insertProgram(
                 TrainingProgramEntity(
@@ -340,6 +390,7 @@ class BackupImporter @Inject constructor(
                     isActive = prog.id == activeProgramId, isCustom = prog.isCustom, createdAt = prog.createdAt,
                 )
             )
+            programIdMap[prog.id] = newProgId
             prog.workouts.forEach { w ->
                 // Validation guaranteed templateId is in templateIdMap.
                 val resolvedTemplateId = templateIdMap.getValue(w.templateId)
@@ -351,5 +402,6 @@ class BackupImporter @Inject constructor(
                 )
             }
         }
+        return programIdMap
     }
 }

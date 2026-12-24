@@ -42,6 +42,14 @@ interface ImportDao {
     @Query("DELETE FROM body_weight")
     suspend fun clearBodyWeight()
 
+    // ── Marks on catalog rows, replaced by those of the backup ───────────────
+
+    @Query("UPDATE food SET lastUsedAt = 0 WHERE isCustom = 0")
+    suspend fun clearCatalogRecents()
+
+    @Query("UPDATE exercise SET isFavorite = 0")
+    suspend fun clearFavoriteExercises()
+
     // ── Upsert singleton rows ─────────────────────────────────────────────────
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

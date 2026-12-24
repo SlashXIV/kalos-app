@@ -16,6 +16,10 @@ interface ExportDao {
     @Query("SELECT * FROM food WHERE isCustom = 1 ORDER BY name ASC")
     suspend fun getCustomFoods(): List<FoodEntity>
 
+    /** Catalog foods already used: they feed the "Récents" list. */
+    @Query("SELECT * FROM food WHERE isCustom = 0 AND lastUsedAt > 0")
+    suspend fun getRecentCatalogFoods(): List<FoodEntity>
+
     @Query("SELECT * FROM exercise WHERE seedId IS NOT NULL")
     suspend fun getSeededExercises(): List<ExerciseEntity>
 

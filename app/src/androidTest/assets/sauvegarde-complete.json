@@ -1,0 +1,424 @@
+{
+  "exportVersion": 1,
+  "appVersion": "4.4.1",
+  "exportedAt": "2026-12-23T10:00:00Z",
+  "profile": {
+    "name": "Essai",
+    "age": 31,
+    "sex": "male",
+    "heightCm": 178.5,
+    "weightKg": 82.5,
+    "targetWeightKg": 78.5,
+    "activityLevel": "moderate",
+    "goal": "lose_slow",
+    "createdAt": 1734976800000,
+    "onboardingCompleted": true
+  },
+  "nutritionGoal": {
+    "kcal": 2150,
+    "proteinG": 165,
+    "carbsG": 215,
+    "fatG": 70,
+    "isCustom": true,
+    "updatedAt": 1798048800000
+  },
+  "dietaryFilters": [
+    "NO_PORK"
+  ],
+  "waterGoalMl": 2500,
+  "customFoods": [
+    {
+      "id": 100001,
+      "name": "Barre maison",
+      "brand": "Nestlé",
+      "category": "Divers",
+      "kcalPer100g": 250.5,
+      "proteinPer100g": 12.5,
+      "carbsPer100g": 30.5,
+      "fatPer100g": 8.5,
+      "fiberPer100g": 3.5,
+      "sugarPer100g": 1.5,
+      "defaultServingG": 40.0,
+      "servingUnit": "g",
+      "isFavorite": true,
+      "tags": "vegetarian,vegan",
+      "lastUsedAt": 1798048800000,
+      "barcode": "3017620422003",
+      "isArchived": false
+    },
+    {
+      "id": 100002,
+      "name": "Vieux yaourt",
+      "brand": "Nestlé",
+      "category": "Divers",
+      "kcalPer100g": 250.5,
+      "proteinPer100g": 12.5,
+      "carbsPer100g": 30.5,
+      "fatPer100g": 8.5,
+      "fiberPer100g": 3.5,
+      "sugarPer100g": 1.5,
+      "defaultServingG": 40.0,
+      "servingUnit": "g",
+      "isFavorite": false,
+      "tags": "pork",
+      "lastUsedAt": 5,
+      "barcode": null,
+      "isArchived": true
+    }
+  ],
+  "workoutTemplates": [
+    {
+      "id": 1,
+      "name": "Full body",
+      "description": "Trois jours",
+      "estimatedDurationMin": 55,
+      "createdAt": 1737568800000,
+      "exercises": [
+        {
+          "exerciseId": 1,
+          "orderIndex": 0,
+          "defaultSets": 3,
+          "defaultReps": 8,
+          "defaultWeightKg": 61.25,
+          "restSeconds": 90,
+          "notes": "note"
+        },
+        {
+          "exerciseId": 11,
+          "orderIndex": 1,
+          "defaultSets": 3,
+          "defaultReps": 8,
+          "defaultWeightKg": 61.25,
+          "restSeconds": 90,
+          "notes": "note"
+        },
+        {
+          "exerciseId": 3,
+          "orderIndex": 2,
+          "defaultSets": 3,
+          "defaultReps": 8,
+          "defaultWeightKg": 61.25,
+          "restSeconds": 90,
+          "notes": "note"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Jambes",
+      "description": "",
+      "estimatedDurationMin": 45,
+      "createdAt": 1737655200000,
+      "exercises": [
+        {
+          "exerciseId": 20,
+          "orderIndex": 0,
+          "defaultSets": 3,
+          "defaultReps": 8,
+          "defaultWeightKg": 61.25,
+          "restSeconds": 90,
+          "notes": "note"
+        },
+        {
+          "exerciseId": 21,
+          "orderIndex": 1,
+          "defaultSets": 3,
+          "defaultReps": 8,
+          "defaultWeightKg": 61.25,
+          "restSeconds": 90,
+          "notes": "note"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Marche lestée",
+      "description": "",
+      "estimatedDurationMin": 20,
+      "createdAt": 1737741600000,
+      "exercises": [
+        {
+          "exerciseId": 121,
+          "orderIndex": 0,
+          "defaultSets": 3,
+          "defaultReps": 8,
+          "defaultWeightKg": 61.25,
+          "restSeconds": 90,
+          "notes": "note"
+        },
+        {
+          "exerciseId": 1,
+          "orderIndex": 1,
+          "defaultSets": 3,
+          "defaultReps": 8,
+          "defaultWeightKg": 61.25,
+          "restSeconds": 90,
+          "notes": "note"
+        }
+      ]
+    }
+  ],
+  "trainingPrograms": [
+    {
+      "id": 1,
+      "name": "Force",
+      "description": "Le programme actif",
+      "durationWeeks": 8,
+      "daysPerWeek": 3,
+      "isActive": true,
+      "isCustom": true,
+      "createdAt": 1738432800000,
+      "workouts": [
+        {
+          "templateId": 1,
+          "dayOfWeek": 1,
+          "weekNumber": 1
+        },
+        {
+          "templateId": 1,
+          "dayOfWeek": 3,
+          "weekNumber": 1
+        },
+        {
+          "templateId": 1,
+          "dayOfWeek": 5,
+          "weekNumber": 1
+        }
+      ],
+      "reminder": {
+        "enabled": true,
+        "dayOf": false,
+        "dayBefore": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Volume",
+      "description": "",
+      "durationWeeks": 4,
+      "daysPerWeek": 1,
+      "isActive": false,
+      "isCustom": true,
+      "createdAt": 1739296800000,
+      "workouts": [
+        {
+          "templateId": 2,
+          "dayOfWeek": 2,
+          "weekNumber": 1
+        }
+      ],
+      "reminder": {
+        "enabled": false,
+        "dayOf": true,
+        "dayBefore": false
+      }
+    }
+  ],
+  "mealTemplates": [
+    {
+      "name": "Bol du matin",
+      "createdAt": 1798048800000,
+      "items": [
+        {
+          "foodId": 2,
+          "amountG": 120.5
+        },
+        {
+          "foodId": 100001,
+          "amountG": 40.0
+        }
+      ]
+    }
+  ],
+  "exerciseSeedIds": {
+    "1": "developpe-couche",
+    "2": "developpe-couche-incline",
+    "3": "developpe-couche-halteres",
+    "11": "traction-pronation",
+    "20": "face-pull",
+    "21": "developpe-militaire",
+    "121": "farmer-s-walk"
+  },
+  "mealEntries": [
+    {
+      "id": 1,
+      "date": "2026-12-22",
+      "mealType": "LUNCH",
+      "items": [
+        {
+          "foodId": 1,
+          "amountG": 150.0,
+          "kcal": 78.0,
+          "proteinG": 0.45,
+          "carbsG": 21.0,
+          "fatG": 0.3
+        },
+        {
+          "foodId": 100002,
+          "amountG": 125.5,
+          "kcal": 314.4,
+          "proteinG": 15.7,
+          "carbsG": 38.3,
+          "fatG": 10.7
+        }
+      ]
+    }
+  ],
+  "waterIntake": [
+    {
+      "date": "2026-12-22",
+      "totalMl": 1750
+    }
+  ],
+  "bodyWeight": [
+    {
+      "date": "2026-12-22",
+      "weightKg": 82.5,
+      "note": "à jeun"
+    }
+  ],
+  "workoutLogs": [
+    {
+      "id": 1,
+      "templateId": 1,
+      "templateName": "Full body",
+      "date": "2026-12-22",
+      "startedAt": 1797962400000,
+      "finishedAt": 1797965700000,
+      "durationSecs": 3300,
+      "notes": "bonne séance",
+      "totalVolumeKg": 6360.0,
+      "exercises": [
+        {
+          "exerciseId": 1,
+          "exerciseName": "Développé couché",
+          "orderIndex": 0,
+          "sets": [
+            {
+              "setNumber": 1,
+              "reps": 8,
+              "weightKg": 61.25,
+              "durationSecs": 0,
+              "isCompleted": true,
+              "rpe": null
+            },
+            {
+              "setNumber": 2,
+              "reps": 8,
+              "weightKg": 61.25,
+              "durationSecs": 0,
+              "isCompleted": true,
+              "rpe": null
+            },
+            {
+              "setNumber": 3,
+              "reps": 8,
+              "weightKg": 61.25,
+              "durationSecs": 0,
+              "isCompleted": true,
+              "rpe": null
+            },
+            {
+              "setNumber": 4,
+              "reps": 8,
+              "weightKg": 61.25,
+              "durationSecs": 0,
+              "isCompleted": true,
+              "rpe": null
+            }
+          ],
+          "status": "REPLACED",
+          "replacedExerciseName": "Pompes"
+        },
+        {
+          "exerciseId": 11,
+          "exerciseName": "Traction pronation",
+          "orderIndex": 1,
+          "sets": [],
+          "status": "SKIPPED",
+          "replacedExerciseName": ""
+        },
+        {
+          "exerciseId": 3,
+          "exerciseName": "Développé couché haltères",
+          "orderIndex": 2,
+          "sets": [
+            {
+              "setNumber": 1,
+              "reps": 8,
+              "weightKg": 71.25,
+              "durationSecs": 0,
+              "isCompleted": true,
+              "rpe": 8
+            },
+            {
+              "setNumber": 2,
+              "reps": 8,
+              "weightKg": 71.25,
+              "durationSecs": 0,
+              "isCompleted": true,
+              "rpe": null
+            },
+            {
+              "setNumber": 3,
+              "reps": 8,
+              "weightKg": 71.25,
+              "durationSecs": 0,
+              "isCompleted": true,
+              "rpe": null
+            },
+            {
+              "setNumber": 4,
+              "reps": 8,
+              "weightKg": 71.25,
+              "durationSecs": 0,
+              "isCompleted": true,
+              "rpe": null
+            }
+          ],
+          "status": "PLANNED",
+          "replacedExerciseName": ""
+        }
+      ],
+      "activityType": null,
+      "energyKcal": null
+    },
+    {
+      "id": 2,
+      "templateId": null,
+      "templateName": "Yoga",
+      "date": "2026-12-22",
+      "startedAt": 1797926400000,
+      "finishedAt": 1797930000000,
+      "durationSecs": 3600,
+      "notes": "étirements",
+      "totalVolumeKg": 0.0,
+      "exercises": [],
+      "activityType": "YOGA",
+      "energyKcal": 206
+    }
+  ],
+  "appearance": {
+    "paletteId": "ocean",
+    "brightness": "DARK",
+    "motion": "CALM",
+    "vibrations": false
+  },
+  "reminders": {
+    "programHour": 7,
+    "smartEnabled": true,
+    "smartHour": 21,
+    "nutrition": false,
+    "workout": false,
+    "hydration": true,
+    "inactivityDays": 5
+  },
+  "recentFoods": {
+    "1": 1798048800000,
+    "2": 1798000000000
+  },
+  "favoriteExerciseIds": [
+    2,
+    121
+  ]
+}

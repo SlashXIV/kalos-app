@@ -8,8 +8,9 @@ import com.kalos.app.core.database.entity.WaterIntakeEntity
 import com.kalos.app.core.domain.repository.WaterRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import java.time.LocalDate
 import javax.inject.Inject
 import com.kalos.app.core.domain.model.NutritionGoal
 
@@ -20,14 +21,12 @@ class WaterRepositoryImpl @Inject constructor(
 ) : WaterRepository {
 
     private val prefs = context.getSharedPreferences("water_prefs", Context.MODE_PRIVATE)
-
-    override fun observeTodayIntake(): Flow<Int> =
-        dao.observeForDate(LocalDate.now().toString()).map { it ?: 0 }
+    private val goalMl = MutableStateFlow(prefs.getInt("goal_ml", NutritionGoal.DEFAULT_WATER_ML))
 
     override fun observeWaterForDate(date: String): Flow<Int> =
         dao.observeForDate(date).map { it ?: 0 }
 
-    override fun getGoalMl(): Int = prefs.getInt("goal_ml", NutritionGoal.DEFAULT_WATER_ML)
+    override fun observeGoalMl(): StateFlow<Int> = goalMl
 
     override suspend fun addWater(amountMl: Int, date: String) {
         if (amountMl == 0) return
@@ -39,5 +38,6 @@ class WaterRepositoryImpl @Inject constructor(
 
     override fun setGoalMl(goalMl: Int) {
         prefs.edit().putInt("goal_ml", goalMl).apply()
+        this.goalMl.value = goalMl
     }
 }

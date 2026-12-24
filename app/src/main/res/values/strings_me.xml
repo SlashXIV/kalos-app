@@ -238,7 +238,7 @@
     <string name="me_settings_import_ok">Données importées avec succès</string>
     <string name="me_settings_import_error">Import : %1$s</string>
     <string name="me_settings_import_confirm_title">Confirmer l’import</string>
-    <string name="me_settings_import_confirm_text">Cette action remplacera vos données locales actuelles (profil, journal nutrition, entraînements, hydratation…) par celles du fichier sélectionné.\n\nFichier exporté le %1$s.\n\nLes données actuelles seront perdues. Continuer ?</string>
+    <string name="me_settings_import_confirm_text">Cette action remplacera vos données et vos réglages (profil, journal nutrition, entraînements, apparence, rappels…) par ceux du fichier sélectionné.\n\nFichier exporté le %1$s.\n\nLes données actuelles seront perdues. Continuer ?</string>
     <string name="me_settings_import_action">Importer</string>
     <string name="me_settings_about">À propos</string>
     <string name="me_settings_version">Version</string>

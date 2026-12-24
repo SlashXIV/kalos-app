@@ -1,6 +1,6 @@
 # Features
 
-> Version: 4.2.0
+> Version: 4.4.1
 
 Statuses: **Done** · **Partial** · **Planned**
 
@@ -204,8 +204,8 @@ Statuses: **Done** · **Partial** · **Planned**
 | Appearance | Done | Palette (Jade / Encre / Océan), brightness (System / Light / Dark), Ambiance (Expressive / Sobre), Vibrations. 3.x themes migrated automatically (v4.0.0) |
 | Dietary filters (pork, alcohol, vegetarian, vegan) | Done | Persisted in SharedPreferences and backed up; applied to food search (v4.1.0) |
 | Halal mode info card | Done | |
-| Data export (JSON) | Done | Via file picker |
-| Data import / restore | Done | Confirmation dialog (destructive) |
+| Data export (JSON) | Done | Via file picker; the file is read back before success is announced |
+| Data import / restore | Done | Confirmation dialog (destructive); data, appearance, reminders, recent foods, favorite exercises |
 | Version display | Done | Read from the installed package (v4.0.0) |
 
 ---

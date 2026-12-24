@@ -1,5 +1,7 @@
 package com.kalos.app.core.export
 
+import com.kalos.app.core.ui.theme.Brightness
+import com.kalos.app.core.ui.theme.MotionPreference
 import kotlinx.serialization.Serializable
 
 /**
@@ -27,6 +29,39 @@ data class KalosBackup(
     // added v4.0.2 — exercise id → seedId: seed ids depend on install history, so the importer
     // resolves exercises by seedId on another device. Empty in older backups (ids kept as-is).
     val exerciseSeedIds: Map<Long, String> = emptyMap(),
+    // added v4.4.1 — null in older backups: the importer then keeps what this device already has.
+    val appearance: AppearanceBackup? = null,
+    val reminders: RemindersBackup? = null,
+    val recentFoods: Map<Long, Long>? = null,     // catalog food id → lastUsedAt
+    val favoriteExerciseIds: List<Long>? = null,  // resolved through exerciseSeedIds
+)
+
+@Serializable
+data class AppearanceBackup(
+    val paletteId: String,
+    // Defaults: an unknown value from a newer version falls back instead of failing the import.
+    val brightness: Brightness = Brightness.SYSTEM,
+    val motion: MotionPreference = MotionPreference.EXPRESSIVE,
+    val vibrations: Boolean = true,
+)
+
+@Serializable
+data class RemindersBackup(
+    val programHour: Int,
+    val smartEnabled: Boolean,
+    val smartHour: Int,
+    val nutrition: Boolean,
+    val workout: Boolean,
+    val hydration: Boolean,
+    val inactivityDays: Int,
+)
+
+/** Defaults are those of a program whose reminder was never touched. */
+@Serializable
+data class ProgramReminderBackup(
+    val enabled: Boolean = false,
+    val dayOf: Boolean = true,
+    val dayBefore: Boolean = false,
 )
 
 @Serializable
@@ -173,6 +208,7 @@ data class TrainingProgramBackup(
     val isCustom: Boolean = false,  // added v3.3 — default preserves old backups
     val createdAt: Long,
     val workouts: List<ProgramWorkoutBackup>,
+    val reminder: ProgramReminderBackup? = null,  // added v4.4.1
 )
 
 @Serializable

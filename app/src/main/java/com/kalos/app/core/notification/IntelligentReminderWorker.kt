@@ -75,7 +75,7 @@ class IntelligentReminderWorker(
 
         if (prefs.getBoolean("hydration", false)) {
             val waterMl = ep.waterRepository().observeWaterForDate(today).first()
-            val goalMl = ep.waterRepository().getGoalMl()
+            val goalMl = ep.waterRepository().observeGoalMl().value
             if (waterMl < goalMl / 2) {
                 NotificationHelper.postSmartReminder(
                     applicationContext,

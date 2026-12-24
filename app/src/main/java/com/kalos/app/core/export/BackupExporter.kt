@@ -3,8 +3,11 @@ package com.kalos.app.core.export
 import android.content.Context
 import android.net.Uri
 import com.kalos.app.core.data.DietaryPreferencesStore
+import com.kalos.app.core.data.ThemePreferenceStore
 import com.kalos.app.core.database.dao.ExportDao
 import com.kalos.app.core.domain.repository.WaterRepository
+import com.kalos.app.core.notification.IntelligentReminderScheduler
+import com.kalos.app.core.notification.ReminderScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -17,16 +20,25 @@ class BackupExporter @Inject constructor(
     private val exportDao: ExportDao,
     private val dietaryPrefsStore: DietaryPreferencesStore,
     private val waterRepository: WaterRepository,
+    private val themeStore: ThemePreferenceStore,
+    private val reminderScheduler: ReminderScheduler,
+    private val smartReminderScheduler: IntelligentReminderScheduler,
     @ApplicationContext private val context: Context,
 ) {
-    private val json = Json { prettyPrint = true }
+    // encodeDefaults: without it exportVersion, equal to its default, was never written.
+    private val json = Json {
+        prettyPrint = true
+        encodeDefaults = true
+    }
 
     suspend fun export(uri: Uri): Result<Unit> = runCatching {
-        val backup = buildBackup()
-        val output = json.encodeToString(backup)
-        context.contentResolver.openOutputStream(uri)?.use { stream ->
-            stream.write(output.toByteArray(Charsets.UTF_8))
-        } ?: error("Impossible d'ouvrir le flux de sortie")
+        val bytes = json.encodeToString(buildBackup()).toByteArray(Charsets.UTF_8)
+        val resolver = context.contentResolver
+        // "wt" truncates: since Android 10 the default mode leaves the end of a longer file in place.
+        resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+            ?: error("Impossible d'ouvrir le flux de sortie")
+        val written = resolver.openInputStream(uri)?.use { it.readBytes() }
+        check(bytes.contentEquals(written)) { "le fichier écrit est incomplet, réessaie avec un nouveau fichier" }
     }
 
     private suspend fun buildBackup(): KalosBackup {
@@ -47,6 +59,7 @@ class BackupExporter @Inject constructor(
         val mealTemplates   = exportDao.getAllMealTemplates()
         val mealTemplateItems = exportDao.getAllMealTemplateItems()
         val seededExercises = exportDao.getSeededExercises()
+        val appearance      = themeStore.settings.value
 
         val itemsByEntry    = allItems.groupBy { it.mealEntryId }
         val exsByTemplate   = templateExs.groupBy { it.templateId }
@@ -76,7 +89,7 @@ class BackupExporter @Inject constructor(
                 )
             },
             dietaryFilters = dietaryPrefsStore.filtersFlow.value.map { it.name },
-            waterGoalMl    = waterRepository.getGoalMl(),
+            waterGoalMl    = waterRepository.observeGoalMl().value,
             customFoods    = customFoods.map {
                 FoodBackup(
                     id = it.id, name = it.name, brand = it.brand, category = it.category,
@@ -149,6 +162,7 @@ class BackupExporter @Inject constructor(
                             weekNumber = w.weekNumber,
                         )
                     },
+                    reminder = reminderScheduler.backupOf(prog.id),
                 )
             },
             mealTemplates = mealTemplates.map { t ->
@@ -160,6 +174,27 @@ class BackupExporter @Inject constructor(
                 )
             },
             exerciseSeedIds = seededExercises.associate { it.id to it.seedId!! },
+            appearance = AppearanceBackup(
+                paletteId = appearance.paletteId, brightness = appearance.brightness,
+                motion = appearance.motion, vibrations = appearance.vibrations,
+            ),
+            reminders = RemindersBackup(
+                programHour = reminderScheduler.getNotifHour(),
+                smartEnabled = smartReminderScheduler.isEnabled(),
+                smartHour = smartReminderScheduler.getHour(),
+                nutrition = smartReminderScheduler.isNutritionEnabled(),
+                workout = smartReminderScheduler.isWorkoutEnabled(),
+                hydration = smartReminderScheduler.isHydrationEnabled(),
+                inactivityDays = smartReminderScheduler.getInactivityDays(),
+            ),
+            recentFoods = exportDao.getRecentCatalogFoods().associate { it.id to it.lastUsedAt },
+            favoriteExerciseIds = seededExercises.filter { it.isFavorite }.map { it.id },
         )
     }
 }
+
+internal fun ReminderScheduler.backupOf(programId: Long) = ProgramReminderBackup(
+    enabled = isProgramEnabled(programId),
+    dayOf = isProgramDayOf(programId),
+    dayBefore = isProgramDayBefore(programId),
+)

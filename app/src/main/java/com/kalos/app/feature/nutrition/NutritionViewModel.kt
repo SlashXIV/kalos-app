@@ -81,8 +81,6 @@ class NutritionViewModel @Inject constructor(
     val mealTemplates: StateFlow<List<MealTemplate>> = mealTemplateRepository.getTemplates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val _waterGoalMl = MutableStateFlow(waterRepository.getGoalMl())
-
     private val baseState: Flow<NutritionUiState> = combine(
         _date.flatMapLatest { mealRepository.getMealsForDate(it) },
         userRepository.observeGoal(),
@@ -110,7 +108,7 @@ class NutritionViewModel @Inject constructor(
     val uiState: StateFlow<NutritionUiState> = combine(
         baseState,
         _date.flatMapLatest { waterRepository.observeWaterForDate(it) },
-        _waterGoalMl,
+        waterRepository.observeGoalMl(),
     ) { state, waterMl, waterGoalMl ->
         state.copy(waterMl = waterMl, waterGoalMl = waterGoalMl)
     }.stateIn(
@@ -161,6 +159,5 @@ class NutritionViewModel @Inject constructor(
     fun setWaterGoal(goalMl: Int) {
         if (goalMl < NutritionGoal.MIN_WATER_GOAL_ML) return
         waterRepository.setGoalMl(goalMl)
-        _waterGoalMl.value = goalMl
     }
 }

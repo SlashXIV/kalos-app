@@ -27,6 +27,7 @@ class ThemePreferenceStore @Inject constructor(
     fun setBrightness(brightness: Brightness) = update { it.copy(brightness = brightness) }
     fun setMotion(motion: MotionPreference) = update { it.copy(motion = motion) }
     fun setVibrations(enabled: Boolean) = update { it.copy(vibrations = enabled) }
+    fun restore(settings: AppearanceSettings) = update { settings }
 
     private fun update(change: (AppearanceSettings) -> AppearanceSettings) {
         val next = change(_settings.value)

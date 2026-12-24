@@ -2,6 +2,23 @@
 
 ---
 
+## v4.4.1 — 24 December 2026
+
+### Fixed — sauvegarde
+
+- **Exporter par-dessus une ancienne sauvegarde** donnait un fichier illisible quand le nouveau contenu était plus court : la fin de l'ancien restait collée derrière. Le fichier est vidé avant l'écriture, puis relu ; la réussite n'est annoncée que s'il est identique octet pour octet.
+- **Un import qui échoue ne change plus rien** : l'objectif d'eau et les filtres alimentaires étaient modifiés même quand les données, elles, étaient remises en place. Les réglages ne sont écrits qu'une fois les données enregistrées.
+- **Objectif d'eau à jour après une restauration**, sans relancer l'app.
+- **Le rappel d'un programme survit à l'import** : il visait l'ancien numéro du programme. Un fichier d'avant la 4.4.1 reprend le rappel réglé sur ce téléphone.
+- Un fichier qui n'est pas une sauvegarde est refusé avec une phrase en français.
+
+### Added — sauvegarde complète
+
+- La sauvegarde contient aussi l'apparence, les rappels, les aliments récents du catalogue et les exercices favoris, ainsi que la version du format. Les anciens fichiers restent lisibles : ce qu'ils ne contiennent pas garde sa valeur actuelle. Un fichier de la 4.4.1 reste lisible par la 4.4.0.
+- Tests instrumentés de bout en bout : export puis import comparés champ par champ, export sur un fichier plus long, import en échec, ancien fichier, fichier abîmé.
+
+---
+
 ## v4.4.0 — 25 October 2026
 
 ### Added — records par répétitions

@@ -58,7 +58,7 @@ private fun RollingChar(char: Char, style: TextStyle, color: Color, decorative: 
         maxLines = 1,
         softWrap = false,
         modifier = Modifier.graphicsLayer {
-            translationY = -(1f - progress.value) * size.height * 0.35f
+            translationY = -(1f - progress.value) * size.height * 0.16f
             // Jamais effacé : le temps se lit à tout instant, même au milieu du mouvement.
             alpha = 0.45f + 0.55f * progress.value
         },

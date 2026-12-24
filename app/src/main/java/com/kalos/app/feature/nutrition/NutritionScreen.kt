@@ -26,6 +26,8 @@ import com.kalos.app.core.ui.component.ValueChip
 import com.kalos.app.core.ui.motion.InterruptibleMotion
 import com.kalos.app.core.ui.motion.LocalMotionLevel
 import com.kalos.app.core.ui.motion.Motion
+import com.kalos.app.core.ui.motion.countedAlongDay
+import com.kalos.app.core.ui.motion.rememberDayShift
 import com.kalos.app.core.ui.motion.rememberHaptics
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.amountSpoken
@@ -107,7 +109,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
-import kotlinx.coroutines.delay
 
 @Composable
 fun NutritionScreen(
@@ -185,10 +186,10 @@ fun NutritionScreen(
             title = stringResource(R.string.favorite_save_title),
             onDismiss = { saveForMeal = null },
             confirm = DialogAction(stringResource(R.string.action_save), enabled = name.isNotBlank()) {
-                        viewModel.saveMealAsFavorite(mealType, name)
-                        saveForMeal = null
-                        snack(context.getString(R.string.favorite_saved))
-                    },
+                viewModel.saveMealAsFavorite(mealType, name)
+                saveForMeal = null
+                snack(context.getString(R.string.favorite_saved))
+            },
         ) {
             OutlinedTextField(
                 value = name,
@@ -200,7 +201,10 @@ fun NutritionScreen(
         }
     }
 
-    val date = remember(state.date) { LocalDate.parse(state.date) }
+    // Ce qui est écrit suit le sens du temps ; le cadran et les règles, eux, vont d'un jour à l'autre.
+    val shift = rememberDayShift(state.date, ready = !state.isLoading, content = state)
+    val written = shift.content
+    val date = remember(written.date) { LocalDate.parse(written.date) }
     val title = dayLabel(date, "EEE d MMM")
     val eyebrow = remember(date) { date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)) }
 
@@ -220,6 +224,7 @@ fun NutritionScreen(
                 ScreenHeader(
                     title = title,
                     eyebrow = eyebrow,
+                    titleModifier = shift.modifier,
                     navigation = if (initialDate != null) ({
                         KalosIconButton(onClick = { navController.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -268,7 +273,7 @@ fun NutritionScreen(
 
             item(key = "summary") { DaySummary(state, onGoalReached = viewModel::claimGoalMoment) }
 
-            if (needsProfile && state.isToday) item(key = "profile") {
+            if (needsProfile && written.isToday) item(key = "profile") {
                 KalosCard {
                     Text(stringResource(R.string.today_no_profile, formatGroupedInt(state.goal.kcal)), style = MaterialTheme.typography.bodyMedium)
                     KalosButton(
@@ -292,13 +297,14 @@ fun NutritionScreen(
 
             MealType.entries.forEach { mealType ->
                 item(key = mealType.name) {
-                    val entry = state.meals.firstOrNull { it.mealType == mealType }
+                    val entry = written.meals.firstOrNull { it.mealType == mealType }
                     val hasItems = entry?.items?.isNotEmpty() == true
                     MealTicket(
                         mealType = mealType,
                         entry = entry,
-                        isLoading = state.isLoading,
-                        onAddFood = { navController.navigate(Screen.FoodSearch.route(mealType.name, state.date)) },
+                        isLoading = written.isLoading,
+                        modifier = shift.modifier,
+                        onAddFood = { navController.navigate(Screen.FoodSearch.route(mealType.name, written.date)) },
                         onRemoveItem = ::removeItem,
                         onApplyFavorite = { applyForMeal = mealType },
                         onSaveAsFavorite = if (hasItems) ({ saveForMeal = mealType }) else null,
@@ -307,8 +313,8 @@ fun NutritionScreen(
             }
 
             val workout = todayWorkout
-            if (state.isToday && workout != null) item(key = "workout") {
-                KalosCard {
+            if (written.isToday && workout != null) item(key = "workout") {
+                KalosCard(shift.modifier) {
                     InstrumentLabel(stringResource(R.string.today_workout))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -346,10 +352,9 @@ fun NutritionScreen(
 private fun DaySummary(state: NutritionUiState, onGoalReached: (String) -> Boolean) {
     val goal = state.goal.kcal
     val kcal = state.totalKcal.roundToInt()
-    val rest = goal - kcal
     val zone = state.goal.zoneOf(state.totalKcal)
-    val status = if (rest >= 0) stringResource(R.string.kcal_remaining, formatGroupedInt(rest))
-                 else stringResource(R.string.kcal_over, formatGroupedInt(abs(rest)))
+    /** Jour dont les chiffres sont connus : nul tant que la base n'a pas répondu. */
+    val day = state.date.takeUnless { state.isLoading }
     val nutrients = KalosTheme.nutrients
     val haptics = rememberHaptics()
     val level = LocalMotionLevel.current
@@ -366,6 +371,7 @@ private fun DaySummary(state: NutritionUiState, onGoalReached: (String) -> Boole
 
     val lit = remember { Animatable(0f) }
     var announceGoal by remember { mutableStateOf(false) }
+    var litDay by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(zone, state.isLoading, state.date, level) {
         when {
             state.isLoading -> Unit
@@ -375,15 +381,20 @@ private fun DaySummary(state: NutritionUiState, onGoalReached: (String) -> Boole
                 haptics.confirm()
                 if (level.decorative) {
                     lit.snapTo(0f)
-                    delay(Motion.WEIGH_MS.toLong())  // l'aiguille se pose d'abord
+                    lit.animateTo(0f, tween(Motion.WEIGH_MS))  // l'aiguille se pose d'abord, à la vitesse réglée dans Android
                     lit.animateTo(1f, tween(GOAL_SWEEP_MS, easing = Motion.Enter))
                 } else lit.snapTo(1f)
             }
-            else -> lit.snapTo(1f)
+            else -> {
+                // On arrive d'un autre jour : le vert attend l'aiguille.
+                if (level.decorative && litDay != null && litDay != day) { lit.snapTo(0f); lit.animateTo(0f, tween(Motion.WEIGH_MS)) }
+                lit.snapTo(1f)
+            }
         }
+        if (!state.isLoading) litDay = day
     }
 
-    InterruptibleMotion(resetKey = state.totalKcal) {
+    InterruptibleMotion(resetKey = state.date to state.totalKcal) {
         KalosCard(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 16.dp)) {
             GraduatedDial(
                 value = state.totalKcal,
@@ -392,8 +403,9 @@ private fun DaySummary(state: NutritionUiState, onGoalReached: (String) -> Boole
                 litProgress = lit.value,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) {
-                val sentence = stringResource(R.string.kcal_dial_sentence, formatGroupedInt(kcal), formatGroupedInt(goal), status)
+                val sentence = stringResource(R.string.kcal_dial_sentence, formatGroupedInt(kcal), formatGroupedInt(goal), remainingKcal(goal - kcal))
                 val goalReached = stringResource(R.string.moment_goal_reached)
+                val shown = countedAlongDay(day, state.totalKcal)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.clearAndSetSemantics {
@@ -405,16 +417,16 @@ private fun DaySummary(state: NutritionUiState, onGoalReached: (String) -> Boole
                     },
                 ) {
                     InstrumentLabel(stringResource(R.string.kcal_label))
-                    FitText(formatGroupedInt(kcal), style = KalosTheme.type.metricHuge)
+                    FitText(formatGroupedInt(shown.roundToInt()), style = KalosTheme.type.metricHuge)
                     Text(
                         stringResource(R.string.kcal_of, formatGroupedInt(goal)),
                         style = KalosTheme.type.metricSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        status,
+                        remainingKcal(goal - shown.roundToInt()),
                         style = MaterialTheme.typography.labelLarge,
-                        color = when (zone) {
+                        color = when (state.goal.zoneOf(shown)) {
                             KcalZone.OVER -> nutrients.overTarget
                             KcalZone.IN -> nutrients.goalReached
                             KcalZone.BELOW -> MaterialTheme.colorScheme.onSurface
@@ -429,11 +441,13 @@ private fun DaySummary(state: NutritionUiState, onGoalReached: (String) -> Boole
                 Triple(R.string.nutrition_carbs, state.totalCarbs to state.goal.carbsG, nutrients.carbs),
                 Triple(R.string.nutrition_fat, state.totalFat to state.goal.fatG, nutrients.fat),
             ).forEach { (label, values, color) ->
+                val shown = countedAlongDay(day, values.first)
                 MeasureRow(
                     label = stringResource(label),
                     value = values.first,
                     goal = values.second.toFloat(),
-                    valueText = formatGroupedInt(values.first.roundToInt()),
+                    valueText = formatGroupedInt(shown.roundToInt()),
+                    written = shown,
                     goalText = formatGroupedInt(values.second),
                     unit = g,
                     spokenUnit = grams,
@@ -447,6 +461,11 @@ private fun DaySummary(state: NutritionUiState, onGoalReached: (String) -> Boole
 private const val GOAL_SWEEP_MS = 700
 
 @Composable
+private fun remainingKcal(rest: Int): String =
+    if (rest >= 0) stringResource(R.string.kcal_remaining, formatGroupedInt(rest))
+    else stringResource(R.string.kcal_over, formatGroupedInt(abs(rest)))
+
+@Composable
 private fun MealTicket(
     mealType: MealType,
     entry: MealEntry?,
@@ -455,8 +474,9 @@ private fun MealTicket(
     onRemoveItem: (MealItem) -> Unit,
     onApplyFavorite: () -> Unit,
     onSaveAsFavorite: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
-    MeasureTicket {
+    MeasureTicket(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(mealType.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
             if (entry != null && entry.items.isNotEmpty()) {

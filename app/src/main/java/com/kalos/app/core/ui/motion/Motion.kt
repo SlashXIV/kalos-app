@@ -24,6 +24,10 @@ object Motion {
     const val WEIGH_MS = 620
     const val ENTER_MS = 420
     const val TRANSITION_MS = 480
+    /** Curseur d'onglet, et contenu qui s'efface puis apparaît : lisible avant que le curseur se pose. */
+    const val CURSOR_MS = 420
+    const val CONTENT_OUT_MS = 110
+    const val CONTENT_IN_MS = 220
     const val LETTER_STAGGER_MS = 40
     const val ITEM_STAGGER_MS = 50
 }

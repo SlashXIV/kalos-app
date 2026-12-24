@@ -3,8 +3,6 @@ package com.kalos.app.feature.workout.active
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,7 +37,6 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,16 +47,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -71,7 +63,6 @@ import com.kalos.app.core.domain.model.ExerciseReference
 import com.kalos.app.core.domain.model.ExerciseStatus
 import com.kalos.app.core.domain.model.ExerciseTrackingMode
 import com.kalos.app.core.ui.component.DialogAction
-import com.kalos.app.core.ui.component.Graduation
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
@@ -79,12 +70,13 @@ import com.kalos.app.core.ui.component.KalosDialog
 import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.KalosNumberField
 import com.kalos.app.core.ui.component.KalosTextButton
+import androidx.compose.foundation.layout.wrapContentHeight
 import com.kalos.app.core.ui.component.ScreenHeader
+import com.kalos.app.core.ui.component.TabRuler
 import com.kalos.app.core.ui.component.rememberNotificationAccess
 import com.kalos.app.core.ui.motion.LiveAnnouncement
 import com.kalos.app.core.ui.motion.LocalMotionLevel
 import com.kalos.app.core.ui.motion.Motion
-import com.kalos.app.core.ui.motion.RollingDigits
 import com.kalos.app.core.ui.motion.rememberHaptics
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.formatElapsedSince
@@ -93,8 +85,6 @@ import com.kalos.app.core.ui.util.formatSecsAsDuration
 import com.kalos.app.core.ui.util.toDurationInput
 import com.kalos.app.feature.workout.formatClock
 import com.kalos.app.navigation.Screen
-import kotlin.math.cos
-import kotlin.math.sin
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -103,7 +93,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -153,15 +142,6 @@ fun ActiveWorkoutScreen(
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
-    }
-
-    var seenRestEnds by rememberSaveable { mutableIntStateOf(state.restCompletions) }
-    LaunchedEffect(state.restCompletions) {
-        if (state.restCompletions > seenRestEnds) {
-            haptics.confirm()
-            announce(context.getString(R.string.moment_rest_done))
-        }
-        seenRestEnds = state.restCompletions
     }
 
     LaunchedEffect(state.errorMessage) {
@@ -227,9 +207,16 @@ fun ActiveWorkoutScreen(
             }
             LiveAnnouncement(announcement)
 
-            AnimatedVisibility(visible = state.isResting) {
-                RestBar(secsLeft = state.restSecsLeft, totalSecs = state.restTotalSecs, onSkip = viewModel::skipRest)
-            }
+            val nextSet = state.exercises.getOrNull(state.currentExIndex)?.sets?.indexOfFirst { !it.isCompleted } ?: -1
+            RestBand(
+                isResting = state.isResting,
+                secsLeft = state.restSecsLeft,
+                totalSecs = state.restTotalSecs,
+                completions = state.restCompletions,
+                next = if (nextSet >= 0) stringResource(R.string.training_set_number, nextSet + 1) else null,
+                onSkip = viewModel::skipRest,
+                onEnded = { haptics.confirm(); announce(context.getString(R.string.moment_rest_done)) },
+            )
         }
     }
 
@@ -282,9 +269,9 @@ fun ActiveWorkoutScreen(
             message = stringResource(R.string.training_finish_body),
             onDismiss = { showFinishDialog = false },
             confirm = DialogAction(stringResource(R.string.training_finish)) {
-                    showFinishDialog = false
-                    viewModel.finish()
-                },
+                showFinishDialog = false
+                viewModel.finish()
+            },
             dismiss = DialogAction(stringResource(R.string.training_continue)) { showFinishDialog = false },
         )
     }
@@ -318,7 +305,7 @@ private fun ActiveContent(
                 divider = {},
                 indicator = { positions ->
                     positions.getOrNull(tabIndex)?.let { pos ->
-                        Graduation(accent, Modifier.tabIndicatorOffset(pos).height(8.dp))
+                        TabRuler(tabIndex, pos.left, pos.width, Modifier.fillMaxSize().wrapContentHeight(Alignment.Bottom).height(8.dp))
                     }
                 },
             ) {
@@ -665,60 +652,6 @@ private fun SetStamp(setNumber: Int, done: Boolean, onToggle: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             if (done) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-/**
- * Bandeau de repos : petit cadran gradué qui se vide et temps restant en chiffres qui roulent.
- * Pas de liveRegion : TalkBack ne lit le temps que si l'on se pose dessus, jamais chaque seconde.
- */
-@Composable
-private fun RestBar(secsLeft: Int, totalSecs: Int, onSkip: () -> Unit) {
-    val total = maxOf(totalSecs, secsLeft)
-    val label = stringResource(R.string.training_rest)
-    val spoken = stringResource(R.string.training_rest_spoken, secsLeft / 60, secsLeft % 60)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(
-            Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            RestDial(fraction = if (total > 0) secsLeft / total.toFloat() else 0f)
-            Column {
-                InstrumentLabel(label)
-                RollingDigits(formatClock(secsLeft), style = KalosTheme.type.metricLarge)
-            }
-        }
-        KalosTextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.training_skip_rest), style = KalosTheme.type.action, textAlign = TextAlign.Center)
-        }
-    }
-}
-
-/** Cadran de 40 graduations : celles qui restent sont à l'accent, les écoulées s'éteignent. */
-@Composable
-private fun RestDial(fraction: Float) {
-    val on = MaterialTheme.colorScheme.primary
-    val off = MaterialTheme.colorScheme.outlineVariant
-    Canvas(Modifier.size(44.dp)) {
-        val n = 40
-        val c = Offset(size.width / 2, size.height / 2)
-        val outer = size.minDimension / 2
-        val w = 1.5.dp.toPx()
-        val lit = (fraction.coerceIn(0f, 1f) * n).toInt()
-        for (i in 0 until n) {
-            val a = Math.toRadians(-90.0 + 360.0 * i / n)
-            val inner = outer - (if (i % 5 == 0) 7 else 4).dp.toPx()
-            val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
-            drawLine(if (i < lit) on else off, c + dir * inner, c + dir * outer, w, StrokeCap.Round)
         }
     }
 }

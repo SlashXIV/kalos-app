@@ -40,8 +40,10 @@ fun MeasureRow(
     color: Color,
     modifier: Modifier = Modifier,
     overLimit: Float = NutritionGoal.ZONE_HIGH,
+    /** Valeur écrite en ce moment, quand elle compte jusqu'à [value] : la couleur suit le chiffre lu. */
+    written: Float = value,
 ) {
-    val over = goal > 0f && value > goal * overLimit
+    val over = goal > 0f && written > goal * overLimit
     val sentence = stringResource(R.string.measure_sentence, label, valueText, goalText, spokenUnit) +
         if (over) ", " + stringResource(R.string.state_over_target) else ""
     val muted = MaterialTheme.colorScheme.onSurfaceVariant

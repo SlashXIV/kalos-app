@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -20,6 +21,10 @@ import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.kalos.app.core.notification.NotificationHelper
 import com.kalos.app.core.ui.component.KalosBottomNavBar
+import com.kalos.app.core.ui.motion.LocalMotionLevel
+import com.kalos.app.core.ui.motion.Motion
+import com.kalos.app.core.ui.motion.contentIn
+import com.kalos.app.core.ui.motion.contentOut
 import com.kalos.app.feature.calendar.CalendarScreen
 import com.kalos.app.feature.nutrition.NutritionScreen
 import com.kalos.app.feature.nutrition.custom.CustomFoodScreen
@@ -47,6 +52,9 @@ import com.kalos.app.feature.workout.history.WorkoutLogDetailScreen
 import com.kalos.app.feature.workout.program.ProgramDetailScreen
 import com.kalos.app.feature.workout.program.ProgramEditorScreen
 
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs(tabs: List<String>) =
+    initialState.destination.route in tabs && targetState.destination.route in tabs
+
 @Composable
 fun KalosNavGraph(
     deepLinkDestination: String? = null,
@@ -73,6 +81,7 @@ fun KalosNavGraph(
         }
     }
 
+    val level = LocalMotionLevel.current
     val mainRoutes = bottomNavItems.map { it.screen.route }
     val showBottomBar = currentDestination?.hierarchy?.any { dest ->
         mainRoutes.any { dest.route == it }
@@ -102,10 +111,19 @@ fun KalosNavGraph(
             navController = navController,
             startDestination = Screen.Nutrition.route,
             modifier = Modifier.padding(innerPadding),
-            enterTransition = { fadeIn(tween(200)) + slideInHorizontally(tween(200)) { it / 4 } },
-            exitTransition = { fadeOut(tween(200)) },
-            popEnterTransition = { fadeIn(tween(200)) },
-            popExitTransition = { fadeOut(tween(200)) + slideOutHorizontally(tween(200)) { it / 4 } },
+            // Entre onglets, un simple passage. Une fiche, elle, arrive de la droite et y repart.
+            enterTransition = {
+                level.contentIn() + if (level.decorative && !betweenTabs(mainRoutes)) {
+                    slideInHorizontally(tween(Motion.CONTENT_IN_MS, Motion.CONTENT_OUT_MS, Motion.Enter)) { it / 8 }
+                } else EnterTransition.None
+            },
+            exitTransition = { level.contentOut() },
+            popEnterTransition = { level.contentIn() },
+            popExitTransition = {
+                level.contentOut() + if (level.decorative && !betweenTabs(mainRoutes)) {
+                    slideOutHorizontally(tween(Motion.CONTENT_OUT_MS)) { it / 8 }
+                } else ExitTransition.None
+            },
         ) {
             // Main tabs
             composable(Screen.Nutrition.route) { NutritionScreen(navController) }

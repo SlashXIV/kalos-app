@@ -1,6 +1,6 @@
 # Features
 
-> Version: 4.6.0
+> Version: 4.7.0
 
 Statuses: **Done** · **Partial** · **Planned**
 
@@ -14,6 +14,7 @@ Statuses: **Done** · **Partial** · **Planned**
 | Palette registry (Jade, Encre, Océan) × brightness (System / Light / Dark) | Done | `Palettes.kt`; contrast + colour-blindness test per palette (`PaletteContrastTest`) |
 | Nutrient colours outside Material | Done | Protein / carbs / fat / water + goal reached / over target, same in every palette |
 | Motion levels FULL / REDUCED / NONE | Done | « Ambiance » setting (Expressive / Sobre) + Android « Remove animations » |
+| Signature transitions | Done | Tab cursor sliding along a ruler (`TabRuler`), day-to-day shift (`rememberDayShift`, `countedAlongDay`), rest dial relighting (`RestBand`), screens fading out then in (`contentIn` / `contentOut`). Sobre: short fades; « Remove animations »: direct (v4.7.0) |
 | Centralised haptics + « Vibrations » setting | Done | `Haptics.tick()` / `confirm()`; used by the moments (v4.2.0) |
 | Moments (food added, daily goal reached, set validated and rest, workout finished) | Done | v4.2.0. Event-driven, never looping; a touch freezes the final state (`InterruptibleMotion`); Sobre / « Remove animations » show the final value directly; goal moment once a day (`MomentsStore`); TalkBack announcements at start and end only (`LiveAnnouncement`) |
 | House components | Done | Graduated dial and scales, measure tickets, screen headers, instrument labels, value chips, filter chips, graduated nav bar, charts with adjustable cursor |

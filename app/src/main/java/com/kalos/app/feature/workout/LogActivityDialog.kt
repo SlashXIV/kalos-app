@@ -76,8 +76,8 @@ fun LogActivityDialog(
         title = stringResource(R.string.training_log_activity),
         onDismiss = onDismiss,
         confirm = DialogAction(stringResource(R.string.action_save), enabled = canSave) {
-                    viewModel.logActivity(name, type, durationSecs, date.toString(), note)
-                },
+            viewModel.logActivity(name, type, durationSecs, date.toString(), note)
+        },
     ) {
         OutlinedTextField(
             value = name,

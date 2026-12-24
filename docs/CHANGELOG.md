@@ -2,6 +2,25 @@
 
 ---
 
+## v4.7.0 — 24 December 2026
+
+### Added — trois mouvements
+
+- **Le curseur coulisse** : la graduation glisse cran par cran jusqu'à l'onglet touché, en bas, dans Sport et entre les exercices d'une séance. La règle se devine pendant le trajet.
+- **Jour suivant** : le titre et les repas se décalent dans le sens du temps, et les chiffres avancent avec l'aiguille d'un jour à l'autre. En feuilletant vite, chaque date s'écrit tout de suite.
+- **Remise à zéro** : à la fin du repos, les graduations se rallument d'un balayage et le bandeau annonce la série suivante, au lieu de disparaître. « Passer » le ferme sans cérémonie.
+
+### Changed — passage d'un écran à l'autre
+
+- L'ancien écran s'efface, puis le nouveau apparaît : ils ne se superposent plus.
+- L'ambiance Sobre et « Supprimer les animations » s'appliquent désormais à la navigation, aux onglets et au bandeau de repos, qui les ignoraient.
+
+### Fixed — objectif atteint
+
+- Le vert de l'objectif attend que l'aiguille soit posée, même quand Android ralentit ou accélère les animations.
+
+---
+
 ## v4.6.0 — 24 December 2026
 
 ### Changed — dialogues et pression

@@ -106,6 +106,7 @@ fun ScreenHeader(
     navigation: (@Composable () -> Unit)? = null,
     small: Boolean = false,
     rising: Boolean = false,
+    titleModifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -114,7 +115,7 @@ fun ScreenHeader(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (navigation != null) Box(Modifier.padding(bottom = 2.dp)) { navigation() }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).then(titleModifier), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (eyebrow != null) InstrumentLabel(eyebrow)
             val style = if (small) KalosTheme.type.posterSmall else KalosTheme.type.poster
             val titleNode = Modifier.clearAndSetSemantics { contentDescription = title; heading() }

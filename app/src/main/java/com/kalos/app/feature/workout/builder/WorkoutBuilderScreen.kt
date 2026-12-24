@@ -99,13 +99,13 @@ fun WorkoutBuilderScreen(
                 title = te.exercise.name,
                 onDismiss = { editingExerciseIndex = null },
                 confirm = DialogAction(stringResource(R.string.action_validate)) {
-                        viewModel.updateExerciseParams(
-                            idx,
-                            editSets.toIntOrNull() ?: te.defaultSets,
-                            editReps.toIntOrNull() ?: te.defaultReps,
-                        )
-                        editingExerciseIndex = null
-                    },
+                    viewModel.updateExerciseParams(
+                        idx,
+                        editSets.toIntOrNull() ?: te.defaultSets,
+                        editReps.toIntOrNull() ?: te.defaultReps,
+                    )
+                    editingExerciseIndex = null
+                },
             ) {
                 KalosNumberField(
                     value = editSets,

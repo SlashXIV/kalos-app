@@ -244,13 +244,13 @@ Verdicts : conforme, écart assumé, à aligner, pas rentable.
 
 | Animation | Durée | Expressive / Sobre / sans animation | Verdict au ralenti |
 |---|---|---|---|
-| Navigation, onglets compris | 200 ms en dur (`KalosNavGraph.kt:108`) | identique / identique / directe | les deux écrans se superposent en glissant, aussi en Sobre ; le même geste pour un onglet et pour une fiche |
+| Navigation, onglets compris (Done v4.7.0) | 200 ms en dur (`KalosNavGraph.kt:108`) | identique / identique / directe | les deux écrans se superposent en glissant, aussi en Sobre ; le même geste pour un onglet et pour une fiche |
 | Aiguille du cadran, règles | 620 ms | oui / 200 ms / directe | juste : le chiffre final se lit tout de suite, l'aiguille suit |
-| Objectif atteint | 620 + 700 ms | oui / directe / directe | réussi ; l'attente ne suit pas l'échelle du système, le vert part trop tôt au ralenti (`NutritionScreen.kt:354`) |
+| Objectif atteint (Done v4.7.0) | 620 + 700 ms | oui / directe / directe | réussi ; l'attente ne suit pas l'échelle du système, le vert part trop tôt au ralenti (`NutritionScreen.kt:354`) |
 | Tampon de série | 380 ms | oui / directe / directe | réussi, gâché par le carré gris de l'ondulation |
-| Repos : barre et chiffres | ressort, 300 ms | la barre ignore Sobre | la barre redimensionne la liste ; le dernier chiffre s'efface un instant chaque seconde |
+| Repos : barre et chiffres (Partial v4.7.0 : Sobre respecté) | ressort, 300 ms | la barre ignore Sobre | la barre redimensionne la liste ; le dernier chiffre s'efface un instant chaque seconde |
 | Récapitulatif | 900 ms et plus | oui / directe / directe | réussi ; faux titre « Séance libre » au passage (A63) |
-| Soulignement des onglets | 200 ms | fondu en bas, saut dans Sport, glissement en séance | trois comportements pour un même signe |
+| Soulignement des onglets (Done v4.7.0) | 200 ms | fondu en bas, saut dans Sport, glissement en séance | trois comportements pour un même signe |
 | Palette, luminosité | 480 ms | identique / identique / directe | sain |
 | Appui sur bouton | ressort | oui / non / non | sain |
 | Entrée en cascade (`riseIn`) | – | jamais jouée | code mort ; à supprimer plutôt qu'à brancher |
@@ -261,10 +261,10 @@ Verdicts : conforme, écart assumé, à aligner, pas rentable.
 
 | # | Ce qu'on voit | Ce que ça dit | Sobre | Coût |
 |---|---|---|---|---|
-| M1 | **Le curseur coulisse** : la graduation glisse cran par cran jusqu'à l'onglet choisi, le contenu fond sans se superposer | je me déplace sur une même règle | fondu court | petit |
-| M2 | **Jour suivant** : le contenu se décale dans le sens du temps, l'aiguille va d'un jour à l'autre | hier et demain sont sur la même échelle | fondu court | moyen, après A46 |
+| M1 — Done v4.7.0 | **Le curseur coulisse** : la graduation glisse cran par cran jusqu'à l'onglet choisi, le contenu fond sans se superposer | je me déplace sur une même règle | fondu court | petit |
+| M2 — Done v4.7.0 | **Jour suivant** : le contenu se décale dans le sens du temps, l'aiguille va d'un jour à l'autre | hier et demain sont sur la même échelle | fondu court | moyen, après A46 |
 | M3 | **Ligne imprimée** : l'aliment ajouté s'écrit sur le ticket pendant que l'aiguille avance ; retiré, il s'efface et l'aiguille recule | voilà ce qui a fait bouger l'aiguille | direct | moyen |
-| M4 | **Remise à zéro** : à la fin du repos, les graduations se rallument d'un balayage | l'instrument est prêt | vibration seule | petit |
+| M4 — Done v4.7.0 | **Remise à zéro** : à la fin du repos, les graduations se rallument d'un balayage | l'instrument est prêt | vibration seule | petit |
 | M5 | **Mesure agrandie** : le total d'un jour de l'historique grandit jusqu'au centre du cadran | la même mesure, vue de près | fondu court | moyen à gros |
 
 Recommandation : M1 et M2 ensemble comme transition signature (elles règlent aussi la navigation qui ignore Sobre), M4 en complément. M5 seulement si les deux premières plaisent.

@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -30,12 +28,21 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import com.kalos.app.R
+import com.kalos.app.core.ui.component.TabRuler
+import com.kalos.app.core.ui.motion.LocalMotionLevel
+import com.kalos.app.core.ui.motion.contentIn
+import com.kalos.app.core.ui.motion.contentOut
 import com.kalos.app.core.domain.model.WorkoutTemplate
 import com.kalos.app.core.ui.component.DialogAction
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.FitText
-import com.kalos.app.core.ui.component.Graduation
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosCard
 import com.kalos.app.core.ui.component.KalosDialog
@@ -110,9 +117,9 @@ fun WorkoutScreen(
             message = stringResource(R.string.training_abandon_body),
             onDismiss = { showAbandonConfirm = false },
             confirm = DialogAction(stringResource(R.string.training_abandon_confirm), danger = true) {
-                    showAbandonConfirm = false
-                    viewModel.discardDraft()
-                },
+                showAbandonConfirm = false
+                viewModel.discardDraft()
+            },
         )
     }
 
@@ -162,16 +169,19 @@ fun WorkoutScreen(
                 TrainingTabs(tabs, selectedTab, onSelect = { selectedTab = it })
             }
 
-            when (selectedTab) {
-                0 -> if (!state.isLoading) WorkoutsTab(
-                    templates = state.templates,
-                    bottomPadding = bottom + TRAINING_FAB_CLEARANCE,
-                    onStart = { navController.navigate(Screen.ActiveWorkout.route(it)) },
-                    onEdit = { navController.navigate(Screen.WorkoutBuilder.edit(it)) },
-                    onDelete = { template -> templateToDelete = template },
-                )
-                1 -> ProgramsTabContent(navController = navController, bottomPadding = bottom + TRAINING_FAB_CLEARANCE)
-                2 -> WorkoutHistoryTabContent(navController = navController, bottomPadding = bottom + 24.dp)
+            val level = LocalMotionLevel.current
+            AnimatedContent(selectedTab, transitionSpec = { level.contentIn() togetherWith level.contentOut() using null }, label = "onglet") { tab ->
+                when (tab) {
+                    0 -> if (!state.isLoading) WorkoutsTab(
+                        templates = state.templates,
+                        bottomPadding = bottom + TRAINING_FAB_CLEARANCE,
+                        onStart = { navController.navigate(Screen.ActiveWorkout.route(it)) },
+                        onEdit = { navController.navigate(Screen.WorkoutBuilder.edit(it)) },
+                        onDelete = { template -> templateToDelete = template },
+                    )
+                    1 -> ProgramsTabContent(navController = navController, bottomPadding = bottom + TRAINING_FAB_CLEARANCE)
+                    2 -> WorkoutHistoryTabContent(navController = navController, bottomPadding = bottom + 24.dp)
+                }
             }
         }
     }
@@ -182,43 +192,44 @@ fun WorkoutScreen(
             message = stringResource(R.string.training_delete_confirm_body, template.name),
             onDismiss = { templateToDelete = null },
             confirm = DialogAction(stringResource(R.string.training_delete), danger = true) {
-                        viewModel.deleteTemplate(template)
-                        templateToDelete = null
-                    },
+                viewModel.deleteTemplate(template)
+                templateToDelete = null
+            },
         )
     }
 }
 
 /**
  * Onglets d'instrument : libellés en capitales espacées, l'onglet actif est souligné d'une
- * graduation. Rôle « onglet » et état sélectionné pour TalkBack.
+ * graduation qui glisse de l'un à l'autre. Rôle « onglet » et état sélectionné pour TalkBack.
  */
 @Composable
 private fun TrainingTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        titles.forEachIndexed { i, title ->
-            val active = i == selected
-            Column(
-                Modifier
-                    .weight(1f, fill = false)
-                    .heightIn(min = 48.dp)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(i) }),
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                // Une ligne qui se réduit : un onglet ne se casse jamais au milieu du mot (police 200 %).
-                FitText(
-                    title.uppercase(),
-                    style = KalosTheme.type.label,
-                    color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
-                )
-                if (active) {
-                    Graduation(MaterialTheme.colorScheme.primary, Modifier.width(44.dp).height(8.dp))
-                } else {
-                    Spacer(Modifier.height(8.dp))
+    val density = LocalDensity.current
+    val starts = remember { mutableStateMapOf<Int, Dp>() }
+    Box(Modifier.fillMaxWidth()) {
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
+            titles.forEachIndexed { i, title ->
+                val active = i == selected
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .onPlaced { starts[i] = with(density) { it.positionInParent().x.toDp() } }
+                        .heightIn(min = 48.dp)
+                        .selectable(selected = active, role = Role.Tab, onClick = { onSelect(i) }),
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
+                    // Une ligne qui se réduit : un onglet ne se casse jamais au milieu du mot (police 200 %).
+                    FitText(
+                        title.uppercase(),
+                        style = KalosTheme.type.label,
+                        color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 14.dp, bottom = 14.dp),
+                    )
                 }
             }
         }
+        starts[selected]?.let { TabRuler(selected, it, 44.dp, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(8.dp)) }
     }
 }
 

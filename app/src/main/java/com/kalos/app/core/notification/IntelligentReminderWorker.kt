@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import com.kalos.app.R
-import androidx.work.ExistingWorkPolicy
 
 class IntelligentReminderWorker(
     context: Context,
@@ -30,17 +29,17 @@ class IntelligentReminderWorker(
     }
 
     override suspend fun doWork(): Result {
-        val prefs = applicationContext.getSharedPreferences("kalos_smart_reminders", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("enabled", false)) return Result.success()
+        val settings = IntelligentReminderScheduler(applicationContext)
+        if (!settings.isEnabled()) return Result.success()
 
         // Chain the next day's run up-front, anchored to the configured hour, so a
         // failure below never breaks the schedule.
-        IntelligentReminderScheduler.enqueueNext(applicationContext, prefs.getInt("hour", 20), ExistingWorkPolicy.APPEND_OR_REPLACE)
+        settings.chainNext()
 
         val ep = EntryPointAccessors.fromApplication(applicationContext, WorkerEntryPoint::class.java)
         val today = LocalDate.now().toString()
 
-        if (prefs.getBoolean("nutrition", true)) {
+        if (settings.isNutritionEnabled()) {
             val meals = ep.mealRepository().getMealsForDate(today).first()
             val hasFood = meals.any { it.items.isNotEmpty() }
             if (!hasFood) {
@@ -54,13 +53,12 @@ class IntelligentReminderWorker(
             }
         }
 
-        if (prefs.getBoolean("workout", true)) {
-            val inactivityDays = prefs.getInt("inactivity_days", 3)
+        if (settings.isWorkoutEnabled()) {
             val trainedDates = ep.workoutRepository().getTrainedDates().first()
             val lastTrainDate = trainedDates.maxOrNull()?.let { LocalDate.parse(it) }
             val daysSince = if (lastTrainDate == null) Int.MAX_VALUE
                            else ChronoUnit.DAYS.between(lastTrainDate, LocalDate.now()).toInt()
-            if (daysSince >= inactivityDays) {
+            if (daysSince >= settings.getInactivityDays()) {
                 val msg = if (lastTrainDate == null) applicationContext.getString(R.string.notif_workout_never)
                           else applicationContext.resources.getQuantityString(R.plurals.notif_workout_since, daysSince, daysSince)
                 NotificationHelper.postSmartReminder(
@@ -73,7 +71,7 @@ class IntelligentReminderWorker(
             }
         }
 
-        if (prefs.getBoolean("hydration", false)) {
+        if (settings.isHydrationEnabled()) {
             val waterMl = ep.waterRepository().observeWaterForDate(today).first()
             val goalMl = ep.waterRepository().observeGoalMl().value
             if (waterMl < goalMl / 2) {

@@ -27,6 +27,8 @@ import com.kalos.app.core.ui.component.KalosCard
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.component.ValueChip
+import com.kalos.app.core.ui.component.NotificationsBlockedCard
+import com.kalos.app.core.ui.component.rememberNotificationAccess
 import com.kalos.app.core.ui.theme.KalosTheme
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -40,6 +42,9 @@ fun NotificationsScreen(
     viewModel: NotificationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val notifications = rememberNotificationAccess()
+    /** Activer un rappel demande l'autorisation ; un refus se voit en haut de l'écran. */
+    fun enabling(set: (Boolean) -> Unit): (Boolean) -> Unit = { on -> if (on) notifications.request(); set(on) }
     var showHourDialog by remember { mutableStateOf(false) }
 
     if (showHourDialog) {
@@ -93,13 +98,15 @@ fun NotificationsScreen(
                 },
             )
 
+            if (!notifications.allowed && (state.smartEnabled || state.programs.any { it.reminderEnabled })) NotificationsBlockedCard()
+
             SectionLabel(stringResource(R.string.me_notif_smart), Modifier.padding(top = 4.dp))
             Text(
                 stringResource(R.string.me_notif_smart_sub),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SmartRemindersCard(state = state, viewModel = viewModel)
+            SmartRemindersCard(state = state, viewModel = viewModel, onEnabled = enabling(viewModel::setSmartEnabled))
 
             SectionLabel(stringResource(R.string.me_notif_training), Modifier.padding(top = 8.dp))
             Text(
@@ -136,7 +143,7 @@ fun NotificationsScreen(
                     state.programs.forEach { entry ->
                         ProgramReminderRow(
                             entry = entry,
-                            onToggle = { viewModel.setProgramEnabled(entry.id, it) },
+                            onToggle = enabling { viewModel.setProgramEnabled(entry.id, it) },
                             onDetail = { navController.navigate(Screen.ProgramDetail.route(entry.id)) },
                         )
                     }
@@ -192,9 +199,19 @@ private fun ProgramReminderRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(entry.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f, fill = false))
-            if (entry.isActive) InstrumentLabel(stringResource(R.string.me_notif_active), color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(entry.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f, fill = false))
+                    if (entry.isActive) InstrumentLabel(stringResource(R.string.me_notif_active), color = MaterialTheme.colorScheme.primary)
+                }
+                if (entry.reminderEnabled && !entry.isActive) {
+                    Text(
+                        stringResource(R.string.me_notif_inactive_program),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Switch(checked = entry.reminderEnabled, onCheckedChange = null)
         }
         IconButton(onClick = onDetail) {
@@ -208,13 +225,13 @@ private fun ProgramReminderRow(
 }
 
 @Composable
-private fun SmartRemindersCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
+private fun SmartRemindersCard(state: NotificationsUiState, viewModel: NotificationsViewModel, onEnabled: (Boolean) -> Unit) {
     KalosCard(contentPadding = PaddingValues(vertical = 4.dp)) {
         SwitchRow(
             title = stringResource(R.string.me_notif_discipline),
             subtitle = stringResource(R.string.me_notif_discipline_sub),
             checked = state.smartEnabled,
-            onCheckedChange = viewModel::setSmartEnabled,
+            onCheckedChange = onEnabled,
             strong = true,
         )
 

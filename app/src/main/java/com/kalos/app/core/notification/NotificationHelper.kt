@@ -13,12 +13,16 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.kalos.app.MainActivity
 import com.kalos.app.R
+import com.kalos.app.core.data.ThemePreferenceStore
 
 object NotificationHelper {
 
     const val CHANNEL_ID = "kalos_workout_reminders"
 
     const val SMART_CHANNEL_ID = "kalos_smart_reminders"
+
+    private const val REST_CHANNEL_ID = "kalos_rest_end"
+    internal const val NOTIF_REST_END = 3001
 
     /** Intent extra read by MainActivity to deep-link a notification tap to a screen. */
     const val EXTRA_DESTINATION = "kalos_destination"
@@ -64,40 +68,46 @@ object NotificationHelper {
             .createNotificationChannel(channel)
     }
 
-    fun postWorkoutReminder(
-        context: Context,
-        title: String,
-        text: String,
-        notifId: Int,
-        destination: String? = DEST_WORKOUT,
-    ) {
-        if (!hasPermission(context)) return
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(contentIntent(context, notifId, destination))
-            .build()
-        context.getSystemService(NotificationManager::class.java).notify(notifId, notification)
+    fun postWorkoutReminder(context: Context, title: String, text: String, notifId: Int) =
+        post(context, notifId, DEST_WORKOUT, CHANNEL_ID, title, text)
+
+    fun postSmartReminder(context: Context, title: String, text: String, notifId: Int, destination: String? = null) =
+        post(context, notifId, destination, SMART_CHANNEL_ID, title, text)
+
+    /** Fin du repos, écran de séance quitté. Vibre, sauf si le réglage « Vibrations » de Kalos est coupé. */
+    fun postRestEnd(context: Context, exercise: String) {
+        val channel = NotificationChannel(REST_CHANNEL_ID, context.getString(R.string.notif_rest_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = context.getString(R.string.notif_rest_channel_desc)
+            vibrationPattern = longArrayOf(0, 300, 200, 300)
+            setSound(null, null)
+        }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val vibrations = ThemePreferenceStore.read(context.getSharedPreferences(ThemePreferenceStore.PREFS, Context.MODE_PRIVATE)).vibrations
+        // Sans destination : l'app revient telle quelle, sur la séance.
+        post(context, NOTIF_REST_END, destination = null, REST_CHANNEL_ID, context.getString(R.string.moment_rest_done), exercise) {
+            setSilent(!vibrations)
+        }
     }
 
-    fun postSmartReminder(
+    fun cancelRestEnd(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(NOTIF_REST_END)
+
+    private fun post(
         context: Context,
+        notifId: Int,
+        destination: String?,
+        channelId: String,
         title: String,
         text: String,
-        notifId: Int,
-        destination: String? = null,
+        options: NotificationCompat.Builder.() -> Unit = {},
     ) {
         if (!hasPermission(context)) return
-        val notification = NotificationCompat.Builder(context, SMART_CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(contentIntent(context, notifId, destination))
+            .apply(options)
             .build()
         context.getSystemService(NotificationManager::class.java).notify(notifId, notification)
     }

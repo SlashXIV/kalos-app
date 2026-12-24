@@ -8,6 +8,7 @@ import com.kalos.app.core.data.SetDraft
 import com.kalos.app.core.data.WorkoutDraft
 import com.kalos.app.core.domain.model.*
 import com.kalos.app.core.domain.repository.WorkoutRepository
+import com.kalos.app.core.notification.RestAlarm
 import com.kalos.app.core.ui.util.parseDurationToSecs
 import com.kalos.app.core.ui.util.parseAmountInput
 import com.kalos.app.core.ui.util.toDecimalInput
@@ -97,6 +98,7 @@ data class ActiveWorkoutUiState(
 class ActiveWorkoutViewModel @Inject constructor(
     private val workoutRepository: WorkoutRepository,
     private val store: ActiveWorkoutStore,
+    private val restAlarm: RestAlarm,
 ) : ViewModel() {
 
     companion object {
@@ -107,6 +109,9 @@ class ActiveWorkoutViewModel @Inject constructor(
         const val IDLE_GAP_THRESHOLD_MS = 5 * 60 * 1000L
 
         private const val DRAFT_HEARTBEAT_SECS = 30
+
+        /** Le décompte se relit toutes les 500 ms : au-delà, il était figé pendant que le repos finissait. */
+        private const val REST_END_WINDOW_MS = 1_500L
 
         /** Equal for two states that do not need a new draft save. */
         internal fun draftSaveKey(s: ActiveWorkoutUiState) =
@@ -124,6 +129,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     private var realStartTime: Long = 0L         // jamais décalé : c'est lui qui date la séance
     private var restStartedAt: Long = 0L
     private var restDurationSecs: Int = 0
+    private val restEndAt: Long get() = restStartedAt + restDurationSecs * 1000L
+    private var isVisible = true
 
     init {
         viewModelScope.launch {
@@ -292,6 +299,12 @@ class ActiveWorkoutViewModel @Inject constructor(
         launchRestLoop()
     }
 
+    /** Écran quitté ou téléphone verrouillé pendant un repos : une alarme prend le relais du décompte. */
+    fun onVisibilityChange(visible: Boolean) {
+        isVisible = visible
+        if (visible) restAlarm.cancel() else if (_state.value.isResting) restAlarm.schedule(restEndAt)
+    }
+
     private fun launchRestLoop() {
         restJob?.cancel()
         restJob = viewModelScope.launch {
@@ -299,11 +312,13 @@ class ActiveWorkoutViewModel @Inject constructor(
                 delay(500)
                 val elapsed = ((System.currentTimeMillis() - restStartedAt) / 1000).toInt()
                 val left = (restDurationSecs - elapsed).coerceAtLeast(0)
+                // Fini hors de l'écran : l'alarme l'a dit à l'heure, rien à rejouer au retour.
+                val witnessed = left == 0 && isVisible && System.currentTimeMillis() - restEndAt < REST_END_WINDOW_MS
                 _state.update {
                     it.copy(
                         restSecsLeft = left,
                         isResting = left > 0,
-                        restCompletions = if (left == 0) it.restCompletions + 1 else it.restCompletions,
+                        restCompletions = if (witnessed) it.restCompletions + 1 else it.restCompletions,
                     )
                 }
                 if (left == 0) break
@@ -541,7 +556,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                     restJob?.cancel()
                     // Only clear the draft after a confirmed write.
                     store.clear()
-                    _state.update { it.copy(isSaving = false, savedLogId = logId) }
+                    _state.update { it.copy(isSaving = false, savedLogId = logId, isResting = false) }
                 }
                 .onFailure { e ->
                     Log.w("Kalos", "Operation failed", e)

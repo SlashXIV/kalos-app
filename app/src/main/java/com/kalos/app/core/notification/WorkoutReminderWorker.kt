@@ -24,6 +24,10 @@ class WorkoutReminderWorker(
     }
 
     override suspend fun doWork(): Result {
+        // Le lendemain d'abord : un échec plus bas ne rompt pas la chaîne.
+        val settings = ReminderScheduler(applicationContext)
+        settings.chainNext()
+
         val entryPoint = EntryPointAccessors.fromApplication(
             applicationContext,
             WorkerEntryPoint::class.java,
@@ -31,18 +35,13 @@ class WorkoutReminderWorker(
         val program = entryPoint.programRepository().getActive().first() ?: return Result.success()
         if (program.workouts.isEmpty()) return Result.success()
 
-        val prefs = applicationContext.getSharedPreferences("kalos_prefs", Context.MODE_PRIVATE)
-        val enabled = prefs.getBoolean("reminder_${program.id}_enabled", false)
-        if (!enabled) return Result.success()
-
-        val dayOf = prefs.getBoolean("reminder_${program.id}_day_of", true)
-        val dayBefore = prefs.getBoolean("reminder_${program.id}_day_before", false)
+        if (!settings.isProgramEnabled(program.id)) return Result.success()
 
         val today = LocalDate.now()
         val todayDow = today.dayOfWeek.value
         val tomorrowDow = today.plusDays(1).dayOfWeek.value
 
-        if (dayOf) {
+        if (settings.isProgramDayOf(program.id)) {
             program.workoutOn(todayDow)?.let { pw ->
                 val name = pw.template?.name ?: applicationContext.getString(R.string.notif_program_unnamed)
                 NotificationHelper.postWorkoutReminder(
@@ -54,7 +53,7 @@ class WorkoutReminderWorker(
             }
         }
 
-        if (dayBefore) {
+        if (settings.isProgramDayBefore(program.id)) {
             program.workoutOn(tomorrowDow)?.let { pw ->
                 val name = pw.template?.name ?: applicationContext.getString(R.string.notif_program_unnamed)
                 NotificationHelper.postWorkoutReminder(

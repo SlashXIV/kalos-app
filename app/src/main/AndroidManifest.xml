@@ -3,6 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Fin du repos, téléphone en poche : à la seconde près, et en vibrant. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Barcode scanner (food entry). Camera is optional so the app still installs on
          camera-less devices — the scan entry point simply won't be usable there. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -31,6 +35,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver android:name=".core.notification.RestEndReceiver" android:exported="false" />
 
     </application>
 

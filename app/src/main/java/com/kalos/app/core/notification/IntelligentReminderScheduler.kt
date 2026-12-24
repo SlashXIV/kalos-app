@@ -1,11 +1,9 @@
 package com.kalos.app.core.notification
 
 import android.content.Context
-import androidx.work.*
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,47 +35,24 @@ class IntelligentReminderScheduler @Inject constructor(
         if (isEnabled()) schedule()
     }
 
-    /**
-     * Schedules the next reminder as a one-time job at the configured hour. The worker
-     * re-enqueues the following day at the end of its run, forming a self-perpetuating
-     * chain anchored to the wall-clock hour — unlike a PeriodicWorkRequest, which drifts
-     * after the first run (Doze/batching) and ignored the chosen time in practice.
-     */
-    fun schedule() {
-        NotificationHelper.createSmartChannel(context)
-        enqueueNext(context, getHour())
-    }
+    fun schedule() = enqueue(ExistingWorkPolicy.REPLACE)
+
+    /** At app start: restarts a broken chain, never touches a live one (see [enqueueDaily]). */
+    fun ensureScheduled() { if (isEnabled()) enqueue(ExistingWorkPolicy.KEEP) }
+
+    /** From the running worker, for the next day. */
+    fun chainNext() = enqueue(ExistingWorkPolicy.APPEND_OR_REPLACE)
 
     fun cancel() {
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
     }
 
-    companion object {
-        private const val WORK_NAME = "kalos_smart_reminder"
+    private fun enqueue(policy: ExistingWorkPolicy) {
+        NotificationHelper.createSmartChannel(context)
+        enqueueDaily<IntelligentReminderWorker>(context, WORK_NAME, getHour(), policy)
+    }
 
-        /** Enqueues a single run at the next occurrence of [hour]. Called by the scheduler and by the worker to chain the next day. */
-        /**
-         * [policy] REPLACE re-anchors the chain (settings, app start). The worker itself must pass
-         * APPEND_OR_REPLACE: REPLACE would cancel the running worker before its later reminders.
-         */
-        fun enqueueNext(context: Context, hour: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
-            val request = OneTimeWorkRequestBuilder<IntelligentReminderWorker>()
-                .setInitialDelay(minutesUntilNextTarget(hour), TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(false).build())
-                .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                WORK_NAME,
-                policy,
-                request,
-            )
-        }
-
-        private fun minutesUntilNextTarget(hour: Int): Long {
-            val now = LocalDateTime.now()
-            val target = now.toLocalDate().atTime(hour, 0).let {
-                if (now.isBefore(it)) it else it.plusDays(1)
-            }
-            return ChronoUnit.MINUTES.between(now, target).coerceAtLeast(1)
-        }
+    internal companion object {
+        const val WORK_NAME = "kalos_smart_reminder"
     }
 }

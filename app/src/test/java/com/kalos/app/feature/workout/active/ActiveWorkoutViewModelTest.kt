@@ -10,6 +10,7 @@ import com.kalos.app.core.data.SetDraft
 import com.kalos.app.core.data.WorkoutDraft
 import com.kalos.app.core.domain.model.ExerciseStatus
 import com.kalos.app.core.domain.model.WorkoutLog
+import com.kalos.app.core.notification.RestAlarm
 import com.kalos.app.farmer
 import com.kalos.app.plank
 import com.kalos.app.template
@@ -30,8 +31,14 @@ class ActiveWorkoutViewModelTest {
     @get:Rule val rule = MainRule()
     private val store = ActiveWorkoutStore(FakeContext())
 
+    private val alarm = object : RestAlarm(FakeContext()) {
+        var endAt: Long? = null
+        override fun schedule(endAtMillis: Long) { endAt = endAtMillis }
+        override fun cancel() { endAt = null }
+    }
+
     private fun started(repo: FakeWorkouts, templateId: Long = 1) =
-        rule.keep(ActiveWorkoutViewModel(repo, store)).also { it.loadTemplate(templateId); rule.advance(1_000) }
+        rule.keep(ActiveWorkoutViewModel(repo, store, alarm)).also { it.loadTemplate(templateId); rule.advance(1_000) }
 
     private fun draft(templateId: Long, startedAt: Long, lastSavedAt: Long) = WorkoutDraft(
         templateId = templateId, templateName = "Séance $templateId", startedAt = startedAt, lastSavedAt = lastSavedAt,
@@ -141,6 +148,61 @@ class ActiveWorkoutViewModelTest {
         rule.advance(1_000)         // … et top du chronomètre
 
         assertTrue("chronomètre figé à ${vm.state.value.elapsedSecs} s", vm.state.value.elapsedSecs >= 1)
+    }
+
+    // ── Fin du repos ─────────────────────────────────────────────────────────
+
+    /** Attend [ms] en vrai (le repos se mesure à l'horloge), puis laisse le décompte se relire. */
+    private fun pass(ms: Long) { Thread.sleep(ms); rule.advance(1_000) }
+
+    @Test
+    fun restEndIsPlayedOnceOnScreenWithoutAnAlarm() {
+        val vm = started(FakeWorkouts(template(1, bench)))
+        vm.startRest(1)
+        pass(1_050)
+
+        assertEquals(1, vm.state.value.restCompletions)
+        assertNull(alarm.endAt)
+    }
+
+    @Test
+    fun leavingTheScreenDuringARestHandsItToTheAlarm() {
+        val vm = started(FakeWorkouts(template(1, bench)))
+        val before = System.currentTimeMillis()
+        vm.startRest(1)
+        vm.onVisibilityChange(false)
+        assertEquals("à la fin du repos, à la seconde", before + 1_000.0, alarm.endAt!!.toDouble(), 100.0)
+        pass(1_050)
+
+        assertEquals("l'alarme l'a dit : rien à rejouer au retour", 0, vm.state.value.restCompletions)
+        vm.onVisibilityChange(true)
+        assertNull(alarm.endAt)
+        assertFalse(vm.state.value.isResting)
+    }
+
+    @Test
+    fun aRestEndedWhileTheAppWasFrozenIsNotReplayedOnReturn() {
+        val vm = started(FakeWorkouts(template(1, bench)))
+        vm.startRest(1)
+        vm.onVisibilityChange(false)
+        Thread.sleep(2_600)         // téléphone en poche, décompte figé
+        vm.onVisibilityChange(true)
+        rule.advance(1_000)
+
+        assertEquals(0, vm.state.value.restCompletions)
+    }
+
+    @Test
+    fun noAlarmOutsideARest() {
+        val vm = started(FakeWorkouts(template(1, bench)))
+        vm.onVisibilityChange(false)
+        assertNull("aucun repos en cours", alarm.endAt)
+        vm.onVisibilityChange(true)
+        vm.toggleSetCompleted(0, 0)
+        vm.finish()
+        vm.onVisibilityChange(false)
+
+        assertNull("séance terminée pendant un repos", alarm.endAt)
     }
 
     // ── « Passer » ───────────────────────────────────────────────────────────

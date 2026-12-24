@@ -2,6 +2,24 @@
 
 ---
 
+## v4.4.4 — 24 December 2026
+
+### Fixed — rappels
+
+- **Les rappels intelligents partent aussi app fermée** : Android réveillait l'app pour les envoyer, et l'app les annulait en les reprogrammant à son lancement.
+- **Le rappel de séance part à l'heure choisie**, et suit chaque changement d'heure. Il pouvait arriver des heures trop tôt, puis ne plus tenir compte du réglage. Même chaîne quotidienne que les rappels intelligents ; l'ancienne tâche est retirée au premier lancement.
+- L'attente est calculée à la milliseconde : un rappel ne peut plus partir une minute trop tôt, puis une seconde fois.
+- **L'autorisation de notification est demandée** en activant un rappel. Un refus s'affiche dans Notifications et sur la fiche du programme, avec un bouton vers les réglages du téléphone.
+- Le rappel d'un programme inactif l'indique : il partira quand le programme sera activé.
+
+### Added — fin du repos en poche
+
+- **Téléphone verrouillé ou dans une autre app, la fin du repos s'annonce à l'heure** par une notification qui vibre (sauf si les vibrations de Kalos sont coupées). Elle disparaît au retour sur la séance, et la vibration ne se rejoue plus en retard.
+- L'écran reste allumé pendant une séance.
+- Nouvelles permissions : alarme exacte et vibration, accordées d'office par Android. L'autorisation de notification est demandée au premier repos.
+
+---
+
 ## v4.4.3 — 24 December 2026
 
 ### Fixed — journal et quantités

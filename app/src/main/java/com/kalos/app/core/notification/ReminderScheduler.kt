@@ -1,14 +1,13 @@
 package com.kalos.app.core.notification
 
 import android.content.Context
-import androidx.work.*
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Rappels des séances de programme : réglages par programme, une seule heure d'envoi. */
 @Singleton
 class ReminderScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -26,43 +25,35 @@ class ReminderScheduler @Inject constructor(
         schedule()
     }
 
-    fun setProgramDayOf(id: Long, v: Boolean) {
-        prefs.edit().putBoolean("reminder_${id}_day_of", v).apply()
-        schedule()
+    fun setProgramDayOf(id: Long, v: Boolean) = prefs.edit().putBoolean("reminder_${id}_day_of", v).apply()
+
+    fun setProgramDayBefore(id: Long, v: Boolean) = prefs.edit().putBoolean("reminder_${id}_day_before", v).apply()
+
+    /** Reprogramme à l'heure choisie, ou arrête tout si aucun programme n'a de rappel. */
+    fun schedule() = enqueue(ExistingWorkPolicy.REPLACE)
+
+    /** Au lancement de l'app : relance la chaîne si elle s'est rompue, sans toucher à celle qui tourne. */
+    fun ensureScheduled() {
+        // Avant la 4.4.4, une tâche périodique tenait ce rôle, à une heure qui dérivait.
+        WorkManager.getInstance(context).cancelUniqueWork(LEGACY_WORK_NAME)
+        enqueue(ExistingWorkPolicy.KEEP)
     }
 
-    fun setProgramDayBefore(id: Long, v: Boolean) {
-        prefs.edit().putBoolean("reminder_${id}_day_before", v).apply()
-        schedule()
-    }
+    /** Depuis le worker en cours, pour le lendemain. */
+    fun chainNext() = enqueue(ExistingWorkPolicy.APPEND_OR_REPLACE)
 
-    fun schedule() {
-        NotificationHelper.createChannel(context)
-        val request = PeriodicWorkRequestBuilder<WorkoutReminderWorker>(1, TimeUnit.DAYS)
-            .setInitialDelay(minutesUntilNextTarget(), TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(false).build())
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request,
-        )
-    }
-
-    fun cancel() {
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-    }
-
-    private fun minutesUntilNextTarget(): Long {
-        val now = LocalDateTime.now()
-        val hour = getNotifHour()
-        val target = now.toLocalDate().atTime(hour, 0).let {
-            if (now.isBefore(it)) it else it.plusDays(1)
+    private fun enqueue(policy: ExistingWorkPolicy) {
+        val anyReminder = prefs.all.any { (key, value) -> key.startsWith("reminder_") && key.endsWith("_enabled") && value == true }
+        if (!anyReminder) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            return
         }
-        return ChronoUnit.MINUTES.between(now, target).coerceAtLeast(1)
+        NotificationHelper.createChannel(context)
+        enqueueDaily<WorkoutReminderWorker>(context, WORK_NAME, getNotifHour(), policy)
     }
 
-    companion object {
-        private const val WORK_NAME = "kalos_workout_reminder"
+    internal companion object {
+        const val WORK_NAME = "kalos_program_reminder"
+        const val LEGACY_WORK_NAME = "kalos_workout_reminder"
     }
 }

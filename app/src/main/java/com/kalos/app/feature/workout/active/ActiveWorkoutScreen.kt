@@ -88,7 +88,11 @@ import com.kalos.app.feature.workout.formatClock
 import com.kalos.app.navigation.Screen
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.compose.LifecycleStartEffect
+import com.kalos.app.core.ui.component.rememberNotificationAccess
 import com.kalos.app.core.ui.motion.LiveAnnouncement
 import com.kalos.app.core.ui.motion.LocalMotionLevel
 import com.kalos.app.core.ui.motion.Motion
@@ -130,10 +134,25 @@ fun ActiveWorkoutScreen(
         withFrameNanos { }
         announcement = text
     }
+    val notifications = rememberNotificationAccess()
+    var notificationsAsked by rememberSaveable { mutableStateOf(false) }
     val onSetValidated: (Int, Int) -> Unit = { setNumber, restSecs ->
         haptics.tick()
         announce(context.getString(R.string.moment_set_validated, setNumber, restSecs))
+        // Demandée au premier repos, une fois par séance : c'est là qu'elle sert, téléphone en poche.
+        if (!notificationsAsked) { notificationsAsked = true; notifications.request() }
     }
+    LifecycleStartEffect(viewModel) {
+        viewModel.onVisibilityChange(true)
+        onStopOrDispose { viewModel.onVisibilityChange(false) }
+    }
+    // Séance ouverte : l'écran reste allumé, on y revient entre chaque série.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
     var seenRestEnds by rememberSaveable { mutableIntStateOf(state.restCompletions) }
     LaunchedEffect(state.restCompletions) {
         if (state.restCompletions > seenRestEnds) {

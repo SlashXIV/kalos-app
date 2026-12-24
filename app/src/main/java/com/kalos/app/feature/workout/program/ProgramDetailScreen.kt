@@ -38,6 +38,8 @@ import com.kalos.app.R
 import com.kalos.app.core.domain.model.ProgramWorkout
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosCard
+import com.kalos.app.core.ui.component.NotificationsBlockedCard
+import com.kalos.app.core.ui.component.rememberNotificationAccess
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.theme.KalosTheme
@@ -55,6 +57,7 @@ fun ProgramDetailScreen(
     val program by viewModel.program.collectAsStateWithLifecycle()
     val notif by viewModel.notif.collectAsStateWithLifecycle()
     LaunchedEffect(programId) { viewModel.load(programId) }
+    val notifications = rememberNotificationAccess()
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         val p = program
@@ -119,10 +122,12 @@ fun ProgramDetailScreen(
                 }
             }
 
+            if (notif.enabled && !notifications.allowed) item(key = "notifBlocked") { NotificationsBlockedCard() }
             item(key = "notif") {
                 NotifSettingsCard(
                     notif = notif,
-                    onEnabled = viewModel::setNotifEnabled,
+                    isProgramActive = p.isActive,
+                    onEnabled = { on -> if (on) notifications.request(); viewModel.setNotifEnabled(on) },
                     onDayOf = viewModel::setNotifDayOf,
                     onDayBefore = viewModel::setNotifDayBefore,
                 )
@@ -134,13 +139,15 @@ fun ProgramDetailScreen(
 @Composable
 private fun NotifSettingsCard(
     notif: ProgramNotifState,
+    isProgramActive: Boolean,
     onEnabled: (Boolean) -> Unit,
     onDayOf: (Boolean) -> Unit,
     onDayBefore: (Boolean) -> Unit,
 ) {
     KalosCard {
         SectionLabel(stringResource(R.string.training_reminders))
-        NotifToggleRow(stringResource(R.string.training_reminders_enable), null, notif.enabled, onEnabled)
+        NotifToggleRow(stringResource(R.string.training_reminders_enable),
+            if (notif.enabled && !isProgramActive) stringResource(R.string.me_notif_inactive_program) else null, notif.enabled, onEnabled)
         if (notif.enabled) {
             NotifToggleRow(
                 stringResource(R.string.training_reminder_day_of),

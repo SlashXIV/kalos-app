@@ -1,6 +1,6 @@
 # Features
 
-> Version: 4.4.3
+> Version: 4.4.4
 
 Statuses: **Done** · **Partial** · **Planned**
 
@@ -124,6 +124,7 @@ Statuses: **Done** · **Partial** · **Planned**
 | Add / remove sets | Done | |
 | Automatic rest timer (triggered on set completion) | Done | Duration configurable per exercise |
 | Skip rest | Done | |
+| Rest end while the phone is locked or in another app | Done | Exact alarm and vibrating notification, cleared on return; screen stays on during a workout (v4.4.4) |
 | Auto-save draft (debounced, 400 ms) | Done | |
 | Resume interrupted session | Done | Dialog with elapsed time, staleness warning if > 24 h; idle gaps > 5 min excluded from recorded duration (v3.12.0); starting another workout asks first; dated from its real start (v4.4.2) |
 | In-progress workout banner on Sport screen | Done | Non-intrusive card above tabs when a draft exists (v3.9.1); stale state (> 24 h) with neutral tone + Abandonner action (v3.11.0) |
@@ -221,5 +222,6 @@ Statuses: **Done** · **Partial** · **Planned**
 | Smart reminder send time (slider, 6 h–22 h) | Done | Now reliably honored (was drifting via PeriodicWorkRequest) (v3.18.0) |
 | Tap notification to open the app | Done | Deep-links to the relevant screen (nutrition / workout / water) (v3.18.0) |
 | Per-program reminder toggle | Done | |
-| Program reminder send time | Done | |
+| Program reminder send time | Done | Same daily chain as the smart reminders, follows every change of hour (v4.4.4) |
+| Notification permission | Done | Asked when a reminder is turned on or at the first rest; a refusal is shown with a link to the system settings (v4.4.4) |
 | Day-of / day-before reminder per program | Done | In ProgramDetailScreen |

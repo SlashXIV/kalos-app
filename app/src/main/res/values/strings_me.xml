@@ -119,6 +119,8 @@
     <string name="notif_program_today">Séance aujourd’hui 💪</string>
     <string name="notif_program_tomorrow">Rappel : séance demain</string>
     <string name="notif_program_unnamed">Séance</string>
+    <string name="notif_rest_channel">Fin du repos</string>
+    <string name="notif_rest_channel_desc">Vibre quand le repos se termine, téléphone verrouillé ou dans une autre app</string>
     <string name="notif_program_body">%1$s — %2$s</string>
     <string name="me_insights_nutrition">Nutrition</string>
     <string name="me_insights_weight">Poids</string>
@@ -267,6 +269,9 @@
     <string name="me_notif_send_hour">Heure d’envoi</string>
     <string name="me_notif_no_program">Aucun programme créé</string>
     <string name="me_notif_program_note">Pour configurer le rappel le jour J ou la veille d’une séance, ouvrez la fiche du programme concerné.</string>
+    <string name="me_notif_blocked">Kalos n’a pas le droit d’envoyer de notifications : aucun rappel ne s’affichera.</string>
+    <string name="me_notif_blocked_action">Ouvrir les réglages</string>
+    <string name="me_notif_inactive_program">Programme inactif : le rappel partira quand il sera activé</string>
     <string name="me_notif_active">Actif</string>
     <string name="me_notif_program_detail">Ouvrir le programme %1$s</string>
     <string name="me_notif_discipline">Rappels de discipline</string>

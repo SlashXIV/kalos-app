@@ -44,13 +44,11 @@ fun RollingDigits(
 
 @Composable
 private fun RollingChar(char: Char, style: TextStyle, color: Color, decorative: Boolean) {
-    val progress = remember { Animatable(1f) }
     // Première apparition : le chiffre est déjà là, il ne roule qu'à ses changements.
-    val first = remember { booleanArrayOf(true) }
+    val shown = remember { charArrayOf(char) }
+    val progress = remember(char) { Animatable(if (char == shown[0] || !decorative) 1f else 0f) }
     LaunchedEffect(char) {
-        if (first[0]) { first[0] = false; return@LaunchedEffect }
-        if (!decorative) return@LaunchedEffect
-        progress.snapTo(0f)
+        shown[0] = char
         progress.animateTo(1f, tween(ROLL_MS, easing = Motion.Enter))
     }
     Text(
@@ -61,7 +59,8 @@ private fun RollingChar(char: Char, style: TextStyle, color: Color, decorative: 
         softWrap = false,
         modifier = Modifier.graphicsLayer {
             translationY = -(1f - progress.value) * size.height * 0.35f
-            alpha = progress.value
+            // Jamais effacé : le temps se lit à tout instant, même au milieu du mouvement.
+            alpha = 0.45f + 0.55f * progress.value
         },
     )
 }

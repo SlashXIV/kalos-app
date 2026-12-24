@@ -2,6 +2,14 @@
 
 ---
 
+## v4.8.1 — 24 December 2026
+
+### Fixed — décompte du repos
+
+- Le dernier chiffre ne s'efface plus un instant à chaque seconde : il roule sans jamais cesser d'être lisible.
+
+---
+
 ## v4.8.0 — 24 December 2026
 
 ### Changed — lecteur de codes-barres

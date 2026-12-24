@@ -248,7 +248,7 @@ Verdicts : conforme, écart assumé, à aligner, pas rentable.
 | Aiguille du cadran, règles | 620 ms | oui / 200 ms / directe | juste : le chiffre final se lit tout de suite, l'aiguille suit |
 | Objectif atteint (Done v4.7.0) | 620 + 700 ms | oui / directe / directe | réussi ; l'attente ne suit pas l'échelle du système, le vert part trop tôt au ralenti (`NutritionScreen.kt:354`) |
 | Tampon de série | 380 ms | oui / directe / directe | réussi, gâché par le carré gris de l'ondulation |
-| Repos : barre et chiffres (Partial v4.7.0 : Sobre respecté) | ressort, 300 ms | la barre ignore Sobre | la barre redimensionne la liste ; le dernier chiffre s'efface un instant chaque seconde |
+| Repos : barre et chiffres (Done v4.8.1) | ressort, 300 ms | la barre ignore Sobre | la barre redimensionne la liste ; le dernier chiffre s'efface un instant chaque seconde |
 | Récapitulatif | 900 ms et plus | oui / directe / directe | réussi ; faux titre « Séance libre » au passage (A63) |
 | Soulignement des onglets (Done v4.7.0) | 200 ms | fondu en bas, saut dans Sport, glissement en séance | trois comportements pour un même signe |
 | Palette, luminosité | 480 ms | identique / identique / directe | sain |

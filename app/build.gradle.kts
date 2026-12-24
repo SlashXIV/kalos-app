@@ -40,8 +40,8 @@ android {
         applicationId = "com.kalos.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 44001
-        versionName = "4.4.1"
+        versionCode = 44002
+        versionName = "4.4.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }

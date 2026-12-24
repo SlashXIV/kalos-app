@@ -22,7 +22,7 @@ val hasReleaseKeystore = keystorePropertiesFile.exists()
 
 // Une seule version à changer. Formule × 1000 gardée jusqu'à la 5.0.0 : celle de l'atelier (× 100)
 // donnerait un code inférieur à 44000, refusé par Android comme un retour en arrière.
-val appVersion = "4.8.1"
+val appVersion = "4.9.0"
 val appVersionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 1_000 + patch }
 
 ksp {

@@ -84,6 +84,7 @@ fun InsightsScreen(
                 },
             )
             PeriodSelector(state.period, viewModel::setPeriod)
+            if (state.isLoading) return@Column
             SummaryCard(headline = state.summaryHeadline, highlights = state.summaryHighlights)
             NutritionCard(state.nutrition)
             WeightCard(state.weight)

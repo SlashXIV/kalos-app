@@ -1,8 +1,11 @@
 package com.kalos.app.core.domain.model
 
+import kotlinx.serialization.Serializable
+
 /** Nombre de séries accepté pour un exercice de séance modèle. */
 val TEMPLATE_SETS = 1..20
 
+@Serializable
 data class WorkoutTemplate(
     val id: Long = 0,
     val name: String,
@@ -13,6 +16,7 @@ data class WorkoutTemplate(
     val createdAt: Long = System.currentTimeMillis(),
 )
 
+@Serializable
 data class TemplateExercise(
     val id: Long = 0,
     val templateId: Long,

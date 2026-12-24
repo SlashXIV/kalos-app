@@ -11,11 +11,10 @@ interface ExerciseDao {
         WHERE (:query = '' OR nameNormalized LIKE '%' || :query || '%')
         AND (:muscle = '' OR primaryMuscle = :muscle)
         AND (:type = '' OR type = :type)
-        AND (:equipment = '' OR equipment = :equipment)
         AND (:onlyFavorites = 0 OR isFavorite = 1)
         ORDER BY name ASC
     """)
-    fun filter(query: String, muscle: String, type: String, equipment: String, onlyFavorites: Boolean = false): Flow<List<ExerciseEntity>>
+    fun filter(query: String, muscle: String, type: String, onlyFavorites: Boolean = false): Flow<List<ExerciseEntity>>
 
     @Query("UPDATE exercise SET isFavorite = :isFavorite WHERE id = :id")
     suspend fun setFavorite(id: Long, isFavorite: Boolean)
@@ -33,17 +32,11 @@ interface ExerciseDao {
     @Query("SELECT DISTINCT primaryMuscle FROM exercise ORDER BY primaryMuscle ASC")
     suspend fun getMuscleGroups(): List<String>
 
-    @Query("SELECT DISTINCT equipment FROM exercise ORDER BY equipment ASC")
-    suspend fun getEquipmentTypes(): List<String>
-
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(exercises: List<ExerciseEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(exercise: ExerciseEntity): Long
-
-    @Delete
-    suspend fun delete(exercise: ExerciseEntity)
 
     @Query("SELECT COUNT(*) FROM exercise")
     suspend fun count(): Int
@@ -62,9 +55,6 @@ interface ExerciseDao {
 
     @Query("UPDATE exercise SET nameNormalized = :nameNormalized WHERE id = :id")
     suspend fun updateNameNormalized(id: Long, nameNormalized: String)
-
-    @Query("UPDATE exercise SET trackingMode = :trackingMode WHERE id = :id")
-    suspend fun updateTrackingMode(id: Long, trackingMode: String)
 
     @Query("UPDATE exercise SET trackingMode = :trackingMode WHERE seedId = :seedId")
     suspend fun updateTrackingModeBySeedId(seedId: String, trackingMode: String)

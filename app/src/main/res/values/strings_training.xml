@@ -57,15 +57,15 @@
     <string name="activity_boxing">Boxe</string>
     <string name="activity_tennis">Tennis</string>
     <string name="activity_skiing">Ski</string>
-    <string name="training_activity_energy">≈ %1$s kcal dépensées (estimation)</string>
-    <string name="training_activity_energy_short">≈ %1$s kcal</string>
+    <string name="training_activity_energy">≈ %1$s kcal dépensées (estimation)</string>
+    <string name="training_activity_energy_short">≈ %1$s kcal</string>
 
     <!-- Programmes -->
     <string name="training_program">Programme</string>
     <string name="training_program_active">Actif</string>
     <plurals name="training_program_rhythm">
-        <item quantity="one">%1$d sem. · %2$d j/sem.</item>
-        <item quantity="other">%1$d sem. · %2$d j/sem.</item>
+        <item quantity="one">%1$d sem. · %2$d j/sem.</item>
+        <item quantity="other">%1$d sem. · %2$d j/sem.</item>
     </plurals>
     <string name="training_no_linked_workouts">Aucune séance liée</string>
     <plurals name="training_linked_workouts">
@@ -176,9 +176,9 @@
     <string name="training_exercise_skipped_kept">Exercice passé. Les séries déjà validées seront enregistrées.</string>
     <string name="training_off_program">Hors programme</string>
     <string name="training_resume_body">Une séance non terminée a été trouvée (%1$s), démarrée %2$s. En commencer une nouvelle effacera ses séries.</string>
-    <string name="training_resume_stale">Cette séance date de plus de 24 h. Elle est peut-être obsolète.</string>
-    <string name="training_ref_pr">Record %1$s kg</string>
-    <string name="training_ref_last">Dernière séance %1$s kg</string>
+    <string name="training_resume_stale">Cette séance date de plus de 24 h. Elle est peut-être obsolète.</string>
+    <string name="training_ref_pr">Record %1$s kg</string>
+    <string name="training_ref_last">Dernière séance %1$s kg</string>
     <string name="training_ref_last_sets">Dernière fois : %1$s</string>
     <string name="training_col_number">N°</string>
     <string name="training_col_reps">Rép.</string>
@@ -195,7 +195,7 @@
     <!-- %1$d est le numéro de la série, pas une quantité : pas de pluriel. -->
     <string name="moment_set_validated" tools:ignore="PluralsCandidate">Série %1$d validée. Repos, %2$d secondes</string>
     <string name="moment_rest_done">Repos terminé</string>
-    <string name="training_rest_spoken">Repos, %1$d min %2$d s restantes</string>
+    <string name="training_rest_spoken">Repos, %1$d min %2$d s restantes</string>
     <string name="training_skip_rest">Passer</string>
 
     <!-- Récapitulatif, historique, détail -->
@@ -207,7 +207,7 @@
     <string name="training_stat_volume">Volume</string>
     <string name="training_stat_sets">Séries</string>
     <string name="training_kg_spoken">%1$s kilogrammes</string>
-    <string name="training_kg_value">%1$s kg</string>
+    <string name="training_kg_value">%1$s kg</string>
     <plurals name="training_sets_count">
         <item quantity="one">%1$d série</item>
         <item quantity="other">%1$d séries</item>
@@ -222,8 +222,8 @@
     </plurals>
     <string name="training_set_line_spoken">Série %1$d, %2$s</string>
     <string name="training_edit_set">Corriger la série</string>
-    <string name="training_duration_m">%1$d min</string>
-    <string name="training_duration_hm">%1$d h %2$s</string>
+    <string name="training_duration_m">%1$d min</string>
+    <string name="training_duration_hm">%1$d h %2$s</string>
     <string name="training_reps_only">%1$d rép.</string>
     <string name="training_today">aujourd’hui</string>
     <string name="training_yesterday">hier</string>
@@ -232,13 +232,13 @@
     <string name="training_status_skipped">Passé</string>
     <string name="training_status_replaced">Remplacé</string>
     <string name="training_instead_of">à la place de : %1$s</string>
-    <string name="training_volume_line">Volume : %1$s kg</string>
+    <string name="training_volume_line">Volume : %1$s kg</string>
     <string name="training_empty_history">Aucune séance enregistrée</string>
     <string name="training_empty_history_hint">Terminez votre première séance pour voir votre historique</string>
     <string name="training_weekly_volume">Volume hebdomadaire</string>
     <string name="training_week_volume_spoken">Semaine du %1$s, %2$s kilogrammes</string>
     <plurals name="training_weekly_total">
-        <item quantity="one">Total sur %1$d semaine : %2$s kg</item>
-        <item quantity="other">Total sur %1$d semaines : %2$s kg</item>
+        <item quantity="one">Total sur %1$d semaine : %2$s kg</item>
+        <item quantity="other">Total sur %1$d semaines : %2$s kg</item>
     </plurals>
 </resources>

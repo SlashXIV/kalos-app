@@ -15,6 +15,7 @@ import javax.inject.Inject
 data class MyFoodsUiState(
     val foods: List<Food> = emptyList(),
     val query: String = "",
+    val isLoading: Boolean = true,
 )
 
 @HiltViewModel
@@ -28,7 +29,7 @@ class MyFoodsViewModel @Inject constructor(
     val state: StateFlow<MyFoodsUiState> = combine(_allFoods, _query) { foods, query ->
         val filtered = if (query.isBlank()) foods
         else foods.filter { it.name.contains(query, ignoreCase = true) || it.brand.contains(query, ignoreCase = true) }
-        MyFoodsUiState(foods = filtered, query = query)
+        MyFoodsUiState(foods = filtered, query = query, isLoading = false)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MyFoodsUiState())
 
     fun onQueryChange(v: String) { _query.value = v }

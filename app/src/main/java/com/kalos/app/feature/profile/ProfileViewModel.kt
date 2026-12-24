@@ -23,6 +23,8 @@ data class ProfileUiState(
     val lastWeightKg: Float? = null,
     val lastWeightDate: String? = null,
     val weightDelta: Float? = null,
+    val previousWeightDate: String? = null,
+    val isLoading: Boolean = true,
 )
 
 @HiltViewModel
@@ -48,6 +50,8 @@ class ProfileViewModel @Inject constructor(
             lastWeightKg = last?.second,
             lastWeightDate = last?.first,
             weightDelta = if (last != null && prev != null) last.second - prev.second else null,
+            previousWeightDate = prev?.first,
+            isLoading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
 

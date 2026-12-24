@@ -24,7 +24,7 @@ class ExercisePickerViewModel @Inject constructor(
     val searchResults: StateFlow<List<Exercise>> = _query
         .flatMapLatest { q ->
             if (q.isBlank()) flowOf(emptyList())
-            else exerciseRepository.filter(query = q.normalizeForSearch(), muscle = "", type = "", equipment = "")
+            else exerciseRepository.filter(query = q.normalizeForSearch(), muscle = "", type = "")
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -32,13 +32,12 @@ class ExercisePickerViewModel @Inject constructor(
     val suggestions: StateFlow<List<Exercise>> = _muscleFilter
         .flatMapLatest { muscle ->
             if (muscle.isBlank()) flowOf(emptyList())
-            else exerciseRepository.filter(query = "", muscle = muscle, type = "", equipment = "")
+            else exerciseRepository.filter(query = "", muscle = muscle, type = "")
                 .map { it.take(5) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun onQueryChange(v: String) { _query.value = v }
-    fun clearQuery() { _query.value = "" }
     fun setMuscleFilter(muscle: String) {
         _muscleFilter.value = muscle
         _query.value = ""

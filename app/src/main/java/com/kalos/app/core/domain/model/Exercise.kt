@@ -1,5 +1,8 @@
 package com.kalos.app.core.domain.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class Exercise(
     val id: Long = 0,
     val name: String,

@@ -91,9 +91,6 @@ open class FakeWorkouts(vararg val templates: WorkoutTemplate) : WorkoutReposito
     override fun getLogsForDate(date: String): Flow<List<WorkoutLog>> = flowOf(logs.filter { it.date == date })
     override fun getTrainedDates(): Flow<List<String>> = flowOf(logs.map { it.date }.distinct())
     override suspend fun getLog(id: Long) = logs.find { it.id == id }
-    override suspend fun startLog(log: WorkoutLog) = 1L
-    override suspend fun finishLog(logId: Long, durationSecs: Long, totalVolume: Float) = Unit
-    override suspend fun upsertSet(logId: Long, exerciseId: Long, set: WorkoutSet) = 1L
     override suspend fun getMaxWeight(exerciseId: Long): Float? = null
     override suspend fun getMaxWeightsForExercises(exerciseIds: List<Long>): Map<Long, Float?> = emptyMap()
     override suspend fun getExerciseReference(exerciseId: Long): ExerciseReference? = null
@@ -170,17 +167,21 @@ open class FakeFoods(private vararg val foods: Food) : FoodRepository {
     override fun getDistinctCategories(): Flow<List<String>> = flowOf(emptyList())
     override fun getFavorites(): Flow<List<Food>> = flowOf(emptyList())
     override fun getRecent(): Flow<List<Food>> = flowOf(emptyList())
-    override fun getAll(): Flow<List<Food>> = flowOf(foods.toList())
     override fun getCustomFoods(): Flow<List<Food>> = flowOf(foods.toList())
     override suspend fun getById(id: Long) = foods.find { it.id == id }
     override suspend fun save(food: Food): Long { saved += food; return 1 }
-    override suspend fun delete(food: Food) = Unit
     override suspend fun archiveOrDelete(id: Long) = Unit
     override suspend fun findDuplicate(name: String): Food? = null
     override suspend fun findByBarcode(barcode: String) = foods.find { it.barcode == barcode }
+}
+
+object NoExercises : ExerciseRepository {
+    override fun filter(query: String, muscle: String, type: String, onlyFavorites: Boolean): Flow<List<Exercise>> = flowOf(emptyList())
     override suspend fun setFavorite(id: Long, isFavorite: Boolean) = Unit
-    override suspend fun markUsed(id: Long) = Unit
-    override suspend fun count() = foods.size
+    override fun getAll(): Flow<List<Exercise>> = flowOf(emptyList())
+    override suspend fun getById(id: Long): Exercise? = null
+    override suspend fun getMuscleGroups(): List<String> = emptyList()
+    override suspend fun save(exercise: Exercise) = 0L
 }
 
 class FakeMealTemplates : MealTemplateRepository {

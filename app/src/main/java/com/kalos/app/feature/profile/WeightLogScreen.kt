@@ -1,5 +1,6 @@
 package com.kalos.app.feature.profile
 
+import com.kalos.app.core.ui.util.toDecimalInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
@@ -234,7 +234,7 @@ private fun WeightInputDialog(
     onConfirm: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var input by remember { mutableStateOf(currentWeight?.let { kg1(it) } ?: "") }
+    var input by remember { mutableStateOf(currentWeight?.toDecimalInput() ?: "") }
     val parsed = input.parseDecimal()
     val isValid = parsed != null && parsed in 30f..300f
 
@@ -250,6 +250,7 @@ private fun WeightInputDialog(
                     suffix = { Text(stringResource(R.string.kg)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = input.isNotEmpty() && !isValid,
+                    supportingText = if (input.isNotEmpty() && !isValid) ({ Text(stringResource(R.string.me_edit_range, 30, 300)) }) else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(

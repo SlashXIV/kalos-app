@@ -16,12 +16,10 @@ sealed class Screen(val route: String) {
     object Profile : Screen("profile")
 
     // Nutrition sub-screens
-    object FoodSearch : Screen("nutrition/food_search?mealType={mealType}&date={date}&query={query}&pick={pick}") {
-        fun route(mealType: String, date: String) = "nutrition/food_search?mealType=$mealType&date=$date&query=&pick=false"
-        fun routeWithQuery(mealType: String, date: String, query: String) =
-            "nutrition/food_search?mealType=$mealType&date=$date&query=${android.net.Uri.encode(query)}&pick=false"
+    object FoodSearch : Screen("nutrition/food_search?mealType={mealType}&date={date}&pick={pick}") {
+        fun route(mealType: String, date: String) = "nutrition/food_search?mealType=$mealType&date=$date&pick=false"
         /** Pick mode: tapping a food returns its id via savedStateHandle instead of logging it. */
-        fun pick() = "nutrition/food_search?mealType=BREAKFAST&date=&query=&pick=true"
+        fun pick() = "nutrition/food_search?mealType=BREAKFAST&date=&pick=true"
     }
     object CustomFood : Screen("nutrition/custom_food?foodId={foodId}&barcode={barcode}") {
         fun create() = "nutrition/custom_food?foodId=-1&barcode="
@@ -64,7 +62,6 @@ sealed class Screen(val route: String) {
     object WorkoutSummary : Screen("workout/summary/{logId}") {
         fun route(logId: Long) = "workout/summary/$logId"
     }
-    object Programs : Screen("workout/programs")
     object ProgramDetail : Screen("workout/program/{programId}") {
         fun route(programId: Long) = "workout/program/$programId"
     }
@@ -72,7 +69,6 @@ sealed class Screen(val route: String) {
         fun create() = "workout/program_editor?programId=-1"
         fun edit(programId: Long) = "workout/program_editor?programId=$programId"
     }
-    object WorkoutHistory : Screen("workout/history")
     object WorkoutLogDetail : Screen("workout/log/{logId}") {
         fun route(logId: Long) = "workout/log/$logId"
     }

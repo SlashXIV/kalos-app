@@ -1,5 +1,9 @@
 package com.kalos.app.feature.nutrition.custom
 
+import androidx.lifecycle.SavedStateHandle
+import com.kalos.app.core.ui.util.EditorDraft
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kalos.app.core.data.remote.ScannedFoodHolder
@@ -15,6 +19,7 @@ import com.kalos.app.R
 import androidx.annotation.StringRes
 import android.util.Log
 
+@Serializable
 data class CustomFoodState(
     val editingFoodId: Long = 0,
     val name: String = "",
@@ -35,13 +40,13 @@ data class CustomFoodState(
     val lastUsedAt: Long = 0L,
     val barcode: String? = null,
     val isEditing: Boolean = false,
-    val isSaving: Boolean = false,
-    val savedSuccessfully: Boolean = false,
-    val deletedSuccessfully: Boolean = false,
-    val duplicateFood: Food? = null,
+    @Transient val isSaving: Boolean = false,
+    @Transient val savedSuccessfully: Boolean = false,
+    @Transient val deletedSuccessfully: Boolean = false,
+    @Transient val duplicateFood: Food? = null,
     /** Vrai après un enregistrement refusé : les champs vides obligatoires se signalent aussi. */
     val showMissing: Boolean = false,
-    @StringRes val errorMessage: Int? = null,
+    @Transient @StringRes val errorMessage: Int? = null,
 ) {
     val isNameMissing: Boolean get() = name.isBlank()
     val isKcalMissing: Boolean get() = kcal.isBlank() || kcal.parseAmountInput() == null
@@ -56,15 +61,24 @@ private fun Float.orBlank(): String = if (this > 0f) toDecimalInput() else ""
 class CustomFoodViewModel @Inject constructor(
     private val foodRepository: FoodRepository,
     private val scannedFoodHolder: ScannedFoodHolder,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CustomFoodState())
     val state: StateFlow<CustomFoodState> = _state
 
-    fun loadFood(foodId: Long) {
-        if (foodId <= 0) return
+    private val draft = EditorDraft(savedStateHandle, CustomFoodState.serializer()) {
+        listOf(it.name, it.brand, it.kcal, it.protein, it.carbs, it.fat, it.fiber, it.serving,
+            it.containsPork, it.containsAlcohol, it.isVegetarian, it.isVegan)
+    }
+
+    fun hasChanges(state: CustomFoodState) = draft.hasChanges(state)
+
+    init {
+        // Lu une seule fois : recharger la fiche à chaque rotation effaçait la saisie.
+        val foodId = savedStateHandle.get<Long>("foodId") ?: -1L
         viewModelScope.launch {
-            foodRepository.getById(foodId)?.let { food ->
+            if (foodId > 0) foodRepository.getById(foodId)?.let { food ->
                 _state.update {
                     it.copy(
                         editingFoodId = food.id,
@@ -84,6 +98,9 @@ class CustomFoodViewModel @Inject constructor(
                     )
                 }
             }
+            prefillFromScan(savedStateHandle.get<String>("barcode").orEmpty())
+            _state.update(draft::start)
+            _state.collect(draft::save)
         }
     }
 
@@ -92,7 +109,7 @@ class CustomFoodViewModel @Inject constructor(
      * product (handed off via [ScannedFoodHolder]), macros are pre-filled for review;
      * otherwise only the barcode is set (unknown product → full manual entry).
      */
-    fun setBarcode(barcode: String) {
+    private fun prefillFromScan(barcode: String) {
         if (barcode.isBlank()) return
         val resolved = scannedFoodHolder.pending?.takeIf { it.barcode == barcode }
         scannedFoodHolder.pending = null  // one-shot: consume immediately

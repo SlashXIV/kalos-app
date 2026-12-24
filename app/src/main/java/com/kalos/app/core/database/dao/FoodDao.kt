@@ -19,9 +19,6 @@ interface FoodDao {
     @Query("SELECT DISTINCT category FROM food WHERE isArchived = 0 ORDER BY category ASC")
     fun getDistinctCategories(): Flow<List<String>>
 
-    @Query("SELECT * FROM food WHERE category = :category AND isArchived = 0 ORDER BY name ASC")
-    fun getByCategory(category: String): Flow<List<FoodEntity>>
-
     @Query("SELECT * FROM food WHERE isFavorite = 1 AND isArchived = 0 ORDER BY name ASC")
     fun getFavorites(): Flow<List<FoodEntity>>
 

@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import com.kalos.app.core.domain.model.NutritionGoal
  * Une quantité et son objectif : libellé avec sa pastille, « 118 / 160 g », règle graduée.
  * TalkBack lit une seule phrase : « Protéines, 118 sur 160 grammes » (+ « au-dessus de l'objectif »).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MeasureRow(
     label: String,
@@ -44,9 +46,12 @@ fun MeasureRow(
         if (over) ", " + stringResource(R.string.state_over_target) else ""
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Swatch(color)
-            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 6.dp).weight(1f))
+        // Libellé et valeur côte à côte s'ils tiennent, sinon la valeur passe dessous : aucun mot coupé.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Swatch(color)
+                Text(label, style = MaterialTheme.typography.titleSmall)
+            }
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = if (over) KalosTheme.nutrients.overTarget else Color.Unspecified)) { append(valueText) }

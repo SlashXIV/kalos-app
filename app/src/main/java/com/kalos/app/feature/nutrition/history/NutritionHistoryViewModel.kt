@@ -15,6 +15,7 @@ import javax.inject.Inject
 data class HistoryUiState(
     val summaries: List<DailyTotals> = emptyList(),
     val canLoadMore: Boolean = false,
+    val isLoading: Boolean = true,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,6 +51,7 @@ class NutritionHistoryViewModel @Inject constructor(
         HistoryUiState(
             summaries = rows.sortedByDescending { it.date },
             canLoadMore = canLoadMore,
+            isLoading = false,
         )
     }.stateIn(
         scope = viewModelScope,

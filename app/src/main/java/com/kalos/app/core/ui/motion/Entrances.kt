@@ -19,7 +19,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -28,29 +27,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import com.kalos.app.core.ui.component.FitText
 import kotlinx.coroutines.delay
-
-/**
- * Entrée « montée » : fondu et glissement de 12 dp vers le haut, décalée selon
- * [index]. Jouée une seule fois, à la première composition.
- */
-fun Modifier.riseIn(index: Int = 0, baseDelayMs: Int = 0): Modifier = composed {
-    val level = LocalMotionLevel.current
-    if (!level.animates) return@composed this
-    val progress = remember { Animatable(0f) }
-    val offsetPx = with(LocalDensity.current) { 12.dp.toPx() }
-    LaunchedEffect(Unit) {
-        val stagger = if (level.decorative) Motion.ITEM_STAGGER_MS * index.coerceAtMost(8) else 0
-        delay((baseDelayMs + stagger).toLong())
-        progress.animateTo(1f, tween(if (level.decorative) Motion.ENTER_MS else 200, easing = Motion.Enter))
-    }
-    graphicsLayer {
-        alpha = progress.value
-        translationY = (1f - progress.value) * offsetPx
-    }
-}
 
 /** Pression élastique : 0,97 en appui, retour avec un léger rebond. */
 fun Modifier.pressScale(interaction: MutableInteractionSource): Modifier = composed {

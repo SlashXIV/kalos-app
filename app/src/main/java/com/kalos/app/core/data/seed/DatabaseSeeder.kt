@@ -42,7 +42,12 @@ class DatabaseSeeder @Inject constructor(
     suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
         database.withTransaction { if (foodDao.count() == 0) seedFoods() }
         database.withTransaction { seedExercisesDifferential() }
-        database.withTransaction { if (programDao.count() == 0) seedPrograms() }
+        // Une seule fois : un programme supprimé par la personne ne revient pas au lancement suivant.
+        val prefs = context.getSharedPreferences("kalos_seed", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("programs_seeded", false)) {
+            database.withTransaction { if (programDao.count() == 0) seedPrograms() }
+            prefs.edit().putBoolean("programs_seeded", true).apply()
+        }
     }
 
     private suspend fun seedExercisesDifferential() {

@@ -1,5 +1,7 @@
 package com.kalos.app.feature.workout.history
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
@@ -153,7 +154,7 @@ private fun ExerciseDetailCard(
     KalosCard {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(logExercise.exercise.name, style = MaterialTheme.typography.titleMedium)
+                Text(logExercise.exercise.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 if (logExercise.exercise.primaryMuscle.isNotBlank()) {
                     InstrumentLabel(logExercise.exercise.primaryMuscle)
                 }

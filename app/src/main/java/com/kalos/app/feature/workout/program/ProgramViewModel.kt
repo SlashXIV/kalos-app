@@ -16,8 +16,8 @@ class ProgramViewModel @Inject constructor(
     private val reminderScheduler: ReminderScheduler,
 ) : ViewModel() {
 
-    val programs: StateFlow<List<TrainingProgram>> = programRepository.getAll()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val programs: StateFlow<List<TrainingProgram>?> = programRepository.getAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun activate(programId: Long) {
         viewModelScope.launch {

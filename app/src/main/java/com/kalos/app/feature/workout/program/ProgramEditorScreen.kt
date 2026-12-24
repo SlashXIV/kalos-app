@@ -1,5 +1,7 @@
 package com.kalos.app.feature.workout.program
 
+import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.rememberGuardedBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +51,8 @@ fun ProgramEditorScreen(
     viewModel: ProgramEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val back = rememberGuardedBack(viewModel.hasChanges(state)) { navController.popBackStack() }
+    if (state.saveFailed) SaveFailedDialog(onDismiss = viewModel::onSaveFailedShown)
 
     LaunchedEffect(state.isSaved) {
         if (state.isSaved) navController.popBackStack()
@@ -116,7 +120,7 @@ fun ProgramEditorScreen(
                 title = stringResource(if (isNew) R.string.training_new_program else R.string.training_edit_program),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },

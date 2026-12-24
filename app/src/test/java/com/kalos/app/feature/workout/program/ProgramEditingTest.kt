@@ -9,19 +9,16 @@ import com.kalos.app.FakeUsers
 import com.kalos.app.FakeWater
 import com.kalos.app.FakeWorkouts
 import com.kalos.app.MainRule
+import com.kalos.app.NoExercises
 import com.kalos.app.bench
 import com.kalos.app.core.data.MomentsStore
 import com.kalos.app.core.domain.model.ActivityType
-import com.kalos.app.core.domain.model.Exercise
 import com.kalos.app.core.domain.model.ProgramWorkout
 import com.kalos.app.core.domain.model.TrainingProgram
 import com.kalos.app.core.domain.model.WorkoutLog
-import com.kalos.app.core.domain.repository.ExerciseRepository
 import com.kalos.app.feature.nutrition.NutritionViewModel
 import com.kalos.app.feature.workout.builder.WorkoutBuilderViewModel
 import com.kalos.app.template
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -33,18 +30,6 @@ class ProgramEditingTest {
 
     @get:Rule val rule = MainRule()
 
-    private object NoExercises : ExerciseRepository {
-        override fun filter(query: String, muscle: String, type: String, equipment: String, onlyFavorites: Boolean): Flow<List<Exercise>> = flowOf(emptyList())
-        override suspend fun setFavorite(id: Long, isFavorite: Boolean) = Unit
-        override fun getAll(): Flow<List<Exercise>> = flowOf(emptyList())
-        override suspend fun getById(id: Long): Exercise? = null
-        override suspend fun getMuscleGroups(): List<String> = emptyList()
-        override suspend fun getEquipmentTypes(): List<String> = emptyList()
-        override suspend fun save(exercise: Exercise) = 0L
-        override suspend fun delete(exercise: Exercise) = Unit
-        override suspend fun count() = 0
-    }
-
     private val fullBody = template(1, bench)
 
     private fun program(id: Long, vararg days: Int, isActive: Boolean = false) = TrainingProgram(
@@ -53,7 +38,7 @@ class ProgramEditingTest {
     )
 
     private fun builder(programs: FakePrograms) =
-        rule.keep(WorkoutBuilderViewModel(FakeWorkouts(fullBody), NoExercises, programs)).also { it.loadTemplate(1) }
+        rule.keep(WorkoutBuilderViewModel(FakeWorkouts(fullBody), NoExercises, programs, SavedStateHandle(mapOf("templateId" to 1L))))
 
     @Test
     fun renamingAWorkoutKeepsItsThreeDays() {

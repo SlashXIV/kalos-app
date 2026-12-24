@@ -19,9 +19,6 @@ interface MealEntryDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertEntry(entry: MealEntryEntity): Long
 
-    @Delete
-    suspend fun deleteEntry(entry: MealEntryEntity)
-
     // Meal items
     @Query("SELECT * FROM meal_entry_item WHERE mealEntryId = :mealEntryId")
     fun getItemsForEntry(mealEntryId: Long): Flow<List<MealEntryItemEntity>>
@@ -33,9 +30,6 @@ interface MealEntryDao {
     // confusing — keep ABORT for consistency.
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertItem(item: MealEntryItemEntity): Long
-
-    @Delete
-    suspend fun deleteItem(item: MealEntryItemEntity)
 
     @Query("DELETE FROM meal_entry_item WHERE id = :id")
     suspend fun deleteItemById(id: Long)
@@ -55,7 +49,7 @@ interface MealEntryDao {
     fun getDailySummaries(startDate: String, endDate: String): Flow<List<DailySummaryRow>>
 
     // Distinct dates that have any entries
-    @Query("SELECT DISTINCT date FROM meal_entry ORDER BY date DESC LIMIT 60")
+    @Query("SELECT DISTINCT date FROM meal_entry ORDER BY date DESC")
     fun getLoggedDates(): Flow<List<String>>
 
     // Versions before 4.4.3 could store a meal without a date: skipped here, dropped on import.

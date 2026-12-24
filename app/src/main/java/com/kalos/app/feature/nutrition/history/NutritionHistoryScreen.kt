@@ -77,7 +77,7 @@ fun NutritionHistoryScreen(
                     }
                 }
             }
-            if (state.summaries.isEmpty()) {
+            if (!state.isLoading && state.summaries.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(
                         title = stringResource(R.string.food_history_empty_title),

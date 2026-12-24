@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -44,11 +43,9 @@ import com.kalos.app.feature.workout.active.WorkoutSummaryScreen
 import com.kalos.app.feature.workout.builder.WorkoutBuilderScreen
 import com.kalos.app.feature.workout.catalog.ExerciseCatalogScreen
 import com.kalos.app.feature.workout.catalog.ExerciseDetailScreen
-import com.kalos.app.feature.workout.history.WorkoutHistoryScreen
 import com.kalos.app.feature.workout.history.WorkoutLogDetailScreen
 import com.kalos.app.feature.workout.program.ProgramDetailScreen
 import com.kalos.app.feature.workout.program.ProgramEditorScreen
-import com.kalos.app.feature.workout.program.ProgramsScreen
 
 @Composable
 fun KalosNavGraph(
@@ -122,7 +119,6 @@ fun KalosNavGraph(
                 arguments = listOf(
                     navArgument("mealType") { type = NavType.StringType },
                     navArgument("date") { type = NavType.StringType; defaultValue = "" },
-                    navArgument("query") { type = NavType.StringType; defaultValue = "" },
                     navArgument("pick") { type = NavType.BoolType; defaultValue = false },
                 )
             ) { backStackEntry ->
@@ -139,13 +135,7 @@ fun KalosNavGraph(
                     navArgument("foodId") { type = NavType.LongType; defaultValue = -1L },
                     navArgument("barcode") { type = NavType.StringType; defaultValue = "" },
                 )
-            ) { backStackEntry ->
-                CustomFoodScreen(
-                    navController = navController,
-                    foodId = backStackEntry.arguments?.getLong("foodId") ?: -1L,
-                    barcode = backStackEntry.arguments?.getString("barcode").orEmpty(),
-                )
-            }
+            ) { CustomFoodScreen(navController) }
             composable(Screen.BarcodeScanner.route) { BarcodeScannerScreen(navController) }
             composable(Screen.MyFoods.route) { MyFoodsScreen(navController) }
             composable(Screen.MealTemplates.route) { MealTemplatesScreen(navController) }
@@ -216,7 +206,6 @@ fun KalosNavGraph(
                     logId = backStackEntry.arguments?.getLong("logId") ?: -1L,
                 )
             }
-            composable(Screen.Programs.route) { ProgramsScreen(navController) }
             composable(
                 route = Screen.ProgramDetail.route,
                 arguments = listOf(navArgument("programId") { type = NavType.LongType })
@@ -235,7 +224,6 @@ fun KalosNavGraph(
                     programId = backStackEntry.arguments?.getLong("programId") ?: -1L,
                 )
             }
-            composable(Screen.WorkoutHistory.route) { WorkoutHistoryScreen(navController) }
             composable(
                 route = Screen.WorkoutLogDetail.route,
                 arguments = listOf(navArgument("logId") { type = NavType.LongType })

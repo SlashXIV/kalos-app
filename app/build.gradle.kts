@@ -151,9 +151,6 @@ dependencies {
     implementation(libs.camera.view)
     implementation(libs.mlkit.barcode)
 
-    // Coil
-    implementation(libs.coil.compose)
-
     // Serialization
     implementation(libs.kotlinx.serialization.json)
 

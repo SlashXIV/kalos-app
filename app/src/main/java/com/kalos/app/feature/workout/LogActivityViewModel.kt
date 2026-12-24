@@ -1,5 +1,7 @@
 package com.kalos.app.feature.workout
 
+import android.util.Log
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,6 +35,12 @@ class LogActivityViewModel @Inject constructor(
     fun estimate(type: ActivityType?, weightKg: Float?, durationSecs: Long): Int? =
         if (type == null || weightKg == null || durationSecs <= 0) null else estimateEnergy(type, weightKg, durationSecs)
 
+    /** Vrai : enregistrée. Faux : échec, la saisie reste à l'écran. Null : rien en cours. */
+    private val _saved = MutableStateFlow<Boolean?>(null)
+    val saved: StateFlow<Boolean?> = _saved
+
+    fun onSavedHandled() { _saved.value = null }
+
     /** Records a free activity (e.g. climbing 2h) as a lightweight session with no exercises. */
     fun logActivity(name: String, type: ActivityType?, durationSecs: Long, date: String, note: String) {
         val log = WorkoutLog(
@@ -44,6 +52,10 @@ class LogActivityViewModel @Inject constructor(
             activityType = type,
             energyKcal = estimate(type, weight.value, durationSecs),
         )
-        viewModelScope.launch { workoutRepository.completeWorkout(log, durationSecs) }
+        viewModelScope.launch {
+            _saved.value = runCatching { workoutRepository.completeWorkout(log, durationSecs) }
+                .onFailure { Log.w("Kalos", "Activity not saved", it) }
+                .isSuccess
+        }
     }
 }

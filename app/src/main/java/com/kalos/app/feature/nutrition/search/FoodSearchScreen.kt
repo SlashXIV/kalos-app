@@ -198,9 +198,10 @@ fun FoodSearchScreen(
             }
             LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
                 if (state.query.isEmpty() && !hasActiveFilter) {
-                    if (state.recent.isNotEmpty()) {
+                    val recent = state.recent.orEmpty()
+                    if (recent.isNotEmpty()) {
                         item { SectionHeader(stringResource(R.string.food_section_recent)) }
-                        items(state.recent, key = { "recent-${it.id}" }) { food ->
+                        items(recent, key = { "recent-${it.id}" }) { food ->
                             FoodListItem(food = food, onClick = { onFoodClick(food) })
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
@@ -212,7 +213,7 @@ fun FoodSearchScreen(
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                     }
-                    if (state.recent.isEmpty() && state.favorites.isEmpty()) {
+                    if (state.recent?.isEmpty() == true && state.favorites.isEmpty()) {
                         item {
                             EmptyState(
                                 title = stringResource(R.string.food_search_empty_title),

@@ -50,9 +50,9 @@
     <string name="today_title">Aujourd’hui</string>
     <string name="yesterday">Hier</string>
     <string name="elapsed_now">à l’instant</string>
-    <string name="elapsed_minutes">il y a %1$d min</string>
-    <string name="elapsed_hours">il y a %1$d h</string>
-    <string name="elapsed_days">il y a %1$d j</string>
+    <string name="elapsed_minutes">il y a %1$d min</string>
+    <string name="elapsed_hours">il y a %1$d h</string>
+    <string name="elapsed_days">il y a %1$d j</string>
     <string name="action_history">Historique</string>
     <string name="action_more">Plus d’options</string>
     <string name="action_close">Fermer</string>
@@ -69,8 +69,8 @@
     <string name="favorite_apply_title">Ajouter un repas favori</string>
     <string name="favorite_apply_empty">Aucun repas favori pour l’instant. Enregistrez-en un depuis le menu d’un repas déjà rempli.</string>
     <plurals name="favorite_summary">
-        <item quantity="one">%1$d aliment · %2$s kcal</item>
-        <item quantity="other">%1$d aliments · %2$s kcal</item>
+        <item quantity="one">%1$d aliment · %2$s kcal</item>
+        <item quantity="other">%1$d aliments · %2$s kcal</item>
     </plurals>
     <string name="favorite_added">« %1$s » ajouté</string>
     <string name="favorite_save_title">Enregistrer comme favori</string>
@@ -83,7 +83,7 @@
     <string name="kcal_dial_sentence">Calories, %1$s sur %2$s kilocalories, %3$s</string>
     <string name="water_title">Eau</string>
     <string name="water_goal_edit">Modifier l’objectif d’eau</string>
-    <string name="water_quick_add">+%1$d ml</string>
+    <string name="water_quick_add">+%1$d ml</string>
     <plurals name="water_quick_add_spoken">
         <item quantity="one">Ajouter %1$d millilitre</item>
         <item quantity="other">Ajouter %1$d millilitres</item>
@@ -91,6 +91,9 @@
     <string name="water_other">Autre</string>
     <string name="water_goal_dialog">Objectif quotidien</string>
     <string name="water_custom_dialog">Quantité personnalisée</string>
+    <string name="water_range">En millilitres, entre %1$d et %2$d</string>
+    <string name="today_no_profile">L’objectif de %1$s kcal est une valeur de départ. Remplissez votre profil pour calculer le vôtre.</string>
+    <string name="today_fill_profile">Remplir mon profil</string>
     <string name="water_custom_hint">Valeur négative pour corriger (ex. : -250)</string>
     <string name="unit_ml">ml</string>
     <string name="unit_g">g</string>
@@ -111,11 +114,17 @@
     </plurals>
     <string name="today_workout">Séance du jour</string>
     <plurals name="workout_exercise_count">
-        <item quantity="one">%1$d exercice · ~%2$d min</item>
-        <item quantity="other">%1$d exercices · ~%2$d min</item>
+        <item quantity="one">%1$d exercice · ~%2$d min</item>
+        <item quantity="other">%1$d exercices · ~%2$d min</item>
     </plurals>
     <string name="workout_start_action">Démarrer</string>
     <string name="workout_done_today">Séance faite</string>
+    <string name="editor_discard_title">Abandonner les modifications ?</string>
+    <string name="editor_discard_body">Ce que vous avez saisi n’est pas enregistré.</string>
+    <string name="editor_discard_stay">Continuer la saisie</string>
+    <string name="editor_discard_leave">Abandonner</string>
+    <string name="editor_save_failed_title">Enregistrement impossible</string>
+    <string name="editor_save_failed_body">Rien n’a été enregistré, votre saisie est encore à l’écran. Vérifiez la place libre sur le téléphone, puis réessayez.</string>
     <string name="error_workout_save_failed">Échec de l’enregistrement de la séance</string>
     <string name="error_food_incomplete">Complétez les champs signalés en rouge</string>
     <string name="error_set_unreadable">Charge illisible : corrigez-la avant de continuer</string>

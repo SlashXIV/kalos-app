@@ -1,12 +1,13 @@
 package com.kalos.app.feature.workout.active
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
@@ -100,7 +101,8 @@ fun WorkoutSummaryScreen(
             ) {
                 item(key = "header") {
                     ScreenHeader(
-                        title = log?.templateName?.ifBlank { null } ?: stringResource(R.string.training_free_workout),
+                        // Vide le temps de la lecture : « Séance libre » s'affichait à tort.
+                        title = if (log == null) "" else log.templateName.ifBlank { stringResource(R.string.training_free_workout) },
                         eyebrow = stringResource(R.string.training_summary_eyebrow),
                         rising = animate && log != null,
                         navigation = {
@@ -122,7 +124,7 @@ fun WorkoutSummaryScreen(
                     itemsIndexed(log.exercises, key = { _, le -> le.id }) { exIdx, le ->
                         val completedSets = le.sets.filter { it.isCompleted }
                         KalosCard {
-                            Text(le.exercise.name, style = MaterialTheme.typography.titleMedium)
+                            Text(le.exercise.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                             ExerciseSetsScale(le, revealDelayMs = if (animate) REVEAL_START_MS + exIdx * REVEAL_STAGGER_MS else null)
                             if (completedSets.isEmpty()) {
                                 Text(

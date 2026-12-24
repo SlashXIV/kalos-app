@@ -78,7 +78,7 @@ fun MealTemplatesScreen(
                     }
                 }
             }
-            if (templates.isEmpty()) {
+            if (templates?.isEmpty() == true) {
                 item(key = "empty") {
                     EmptyState(
                         title = stringResource(R.string.food_templates_empty_title),
@@ -86,7 +86,7 @@ fun MealTemplatesScreen(
                     )
                 }
             }
-            items(templates, key = { it.id }) { template ->
+            items(templates.orEmpty(), key = { it.id }) { template ->
                 TemplateTicket(
                     template = template,
                     onEdit = { navController.navigate(Screen.MealTemplateEdit.edit(template.id)) },

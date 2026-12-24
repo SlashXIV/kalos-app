@@ -35,9 +35,6 @@ interface ProgramDao {
     fun getAllWorkouts(): Flow<List<ProgramWorkoutEntity>>
 
     @Query("SELECT * FROM program_workout WHERE programId = :programId ORDER BY weekNumber ASC, dayOfWeek ASC")
-    fun getWorkoutsForProgram(programId: Long): Flow<List<ProgramWorkoutEntity>>
-
-    @Query("SELECT * FROM program_workout WHERE programId = :programId ORDER BY weekNumber ASC, dayOfWeek ASC")
     suspend fun getWorkoutsForProgramOnce(programId: Long): List<ProgramWorkoutEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -60,9 +57,6 @@ interface ProgramDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(programs: List<TrainingProgramEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAllWorkouts(workouts: List<ProgramWorkoutEntity>)
 
     @Query("SELECT COUNT(*) FROM training_program")
     suspend fun count(): Int

@@ -77,7 +77,7 @@ fun MyFoodsScreen(
             )
             Spacer(Modifier.height(8.dp))
 
-            if (state.foods.isEmpty()) {
+            if (state.isLoading) Unit else if (state.foods.isEmpty()) {
                 EmptyState(
                     title = stringResource(if (state.query.isBlank()) R.string.food_my_empty_title else R.string.food_no_result),
                     subtitle = stringResource(if (state.query.isBlank()) R.string.food_my_empty_subtitle else R.string.food_try_other),

@@ -1,5 +1,11 @@
 package com.kalos.app.feature.nutrition.scan
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,9 +62,18 @@ fun BarcodeScannerScreen(navController: NavController) {
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var mustUseSettings by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { granted -> hasPermission = granted }
+    ) { granted ->
+        hasPermission = granted
+        // Refusée deux fois, Android ne repose plus la question : il ne reste que les réglages.
+        mustUseSettings = !granted && !ActivityCompat.shouldShowRequestPermissionRationale(context as Activity, Manifest.permission.CAMERA)
+    }
+    LifecycleResumeEffect(Unit) {
+        hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(Unit) {
         if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
@@ -122,8 +137,12 @@ fun BarcodeScannerScreen(navController: NavController) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         KalosButton(
-                            stringResource(R.string.food_scan_allow),
-                            onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                            stringResource(if (mustUseSettings) R.string.me_notif_blocked_action else R.string.food_scan_allow),
+                            onClick = {
+                                if (mustUseSettings) {
+                                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                                } else permissionLauncher.launch(Manifest.permission.CAMERA)
+                            },
                         )
                     }
                 }

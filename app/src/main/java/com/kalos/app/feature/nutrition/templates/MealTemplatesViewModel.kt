@@ -19,8 +19,8 @@ class MealTemplatesViewModel @Inject constructor(
     private val repository: MealTemplateRepository,
 ) : ViewModel() {
 
-    val templates: StateFlow<List<MealTemplate>> = repository.getTemplates()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val templates: StateFlow<List<MealTemplate>?> = repository.getTemplates()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun delete(id: Long) {
         viewModelScope.launch { repository.deleteTemplate(id) }

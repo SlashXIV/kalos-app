@@ -21,7 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,10 +68,19 @@ fun KalosCard(
     )
 }
 
-/** Étiquette capitale espacée, façon plaque d'instrument. */
+/**
+ * Étiquette capitale espacée, façon plaque d'instrument. [singleLine] pour une colonne étroite :
+ * l'étiquette s'y réduit au lieu de casser un mot (« OBJECT-IF » à 200 %).
+ */
 @Composable
-fun InstrumentLabel(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(text.uppercase(), modifier = modifier, style = KalosTheme.type.label, color = color)
+fun InstrumentLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    singleLine: Boolean = false,
+) {
+    if (singleLine) FitText(text.uppercase(), modifier = modifier, style = KalosTheme.type.label, color = color)
+    else Text(text.uppercase(), modifier = modifier, style = KalosTheme.type.label, color = color)
 }
 
 /** Titre de section : étiquette lue comme un titre par TalkBack. */
@@ -250,8 +258,3 @@ fun Dot(color: Color, filled: Boolean = true, modifier: Modifier = Modifier) {
             .then(if (filled) Modifier.background(color) else Modifier.border(1.5.dp, color, CircleShape)),
     )
 }
-
-/** Simple surface pleine page qui suit le fond du thème (écrans sans Scaffold). */
-@Composable
-fun KalosSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    Surface(modifier, color = MaterialTheme.colorScheme.background, content = content)

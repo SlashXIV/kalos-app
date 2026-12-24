@@ -53,8 +53,8 @@ class NutritionFlowTest {
         FakePrograms(), FakeWorkouts(), MomentsStore(FakeContext()),
     ))
 
-    private fun customFood(foods: FakeFoods = FakeFoods(), holder: ScannedFoodHolder = ScannedFoodHolder()) =
-        rule.keep(CustomFoodViewModel(foods, holder))
+    private fun customFood(foods: FakeFoods = FakeFoods(), holder: ScannedFoodHolder = ScannedFoodHolder(), handle: SavedStateHandle = SavedStateHandle()) =
+        rule.keep(CustomFoodViewModel(foods, holder, handle))
 
     // ── Quantités ────────────────────────────────────────────────────────────
 
@@ -105,7 +105,7 @@ class NutritionFlowTest {
         }
         preferences.setFilter(DietaryFilter.NO_PORK, true)
 
-        assertEquals(listOf("Riz"), search(foods = foods).state.value.recent.map { it.name })
+        assertEquals(listOf("Riz"), search(foods = foods).state.value.recent?.map { it.name })
     }
 
     // ── Jour affiché ─────────────────────────────────────────────────────────
@@ -206,8 +206,7 @@ class NutritionFlowTest {
     fun aScannedProductWithoutValuesLeavesThemBlank() {
         val holder = ScannedFoodHolder()
         holder.pending = decodeOffFood("""{"status":1,"product":{"product_name":"Biscuit","nutriments":{}}}""", "3017620422003")
-        val vm = customFood(holder = holder)
-        vm.setBarcode("3017620422003")
+        val vm = customFood(holder = holder, handle = SavedStateHandle(mapOf("barcode" to "3017620422003")))
 
         assertEquals("Biscuit" to "", vm.state.value.let { it.name to it.kcal })
         assertFalse(vm.state.value.isValid)

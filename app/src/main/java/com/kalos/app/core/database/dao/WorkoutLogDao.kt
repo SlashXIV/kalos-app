@@ -15,7 +15,7 @@ interface WorkoutLogDao {
     @Query("SELECT * FROM workout_log WHERE date = :date")
     fun getForDate(date: String): Flow<List<WorkoutLogEntity>>
 
-    @Query("SELECT DISTINCT date FROM workout_log ORDER BY date DESC LIMIT 60")
+    @Query("SELECT DISTINCT date FROM workout_log ORDER BY date DESC")
     fun getTrainedDates(): Flow<List<String>>
 
     @Query("SELECT * FROM workout_log WHERE id = :id")
@@ -28,16 +28,6 @@ interface WorkoutLogDao {
 
     @Update
     suspend fun updateLog(log: WorkoutLogEntity)
-
-    @Delete
-    suspend fun deleteLog(log: WorkoutLogEntity)
-
-    // Log exercises
-    @Query("SELECT * FROM workout_log_exercise WHERE logId = :logId ORDER BY orderIndex ASC")
-    fun getExercisesForLog(logId: Long): Flow<List<WorkoutLogExEntity>>
-
-    @Query("SELECT * FROM workout_log_exercise WHERE logId = :logId ORDER BY orderIndex ASC")
-    suspend fun getExercisesForLogOnce(logId: Long): List<WorkoutLogExEntity>
 
     // Batched loads for log lists (callers chunk ids below SQLite's 999-variable limit).
     @Query("SELECT * FROM workout_log_exercise WHERE logId IN (:logIds) ORDER BY orderIndex ASC")
@@ -53,18 +43,8 @@ interface WorkoutLogDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertLogExercise(ex: WorkoutLogExEntity): Long
 
-    // Sets
-    @Query("SELECT * FROM workout_log_set WHERE logExerciseId = :logExerciseId ORDER BY setNumber ASC")
-    fun getSetsForExercise(logExerciseId: Long): Flow<List<WorkoutLogSetEntity>>
-
-    @Query("SELECT * FROM workout_log_set WHERE logExerciseId = :logExerciseId ORDER BY setNumber ASC")
-    suspend fun getSetsForExerciseOnce(logExerciseId: Long): List<WorkoutLogSetEntity>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSet(set: WorkoutLogSetEntity): Long
-
-    @Delete
-    suspend fun deleteSet(set: WorkoutLogSetEntity)
 
     // Personal records: max weight per exercise
     @Query("""
@@ -175,9 +155,6 @@ interface WorkoutLogDao {
     @Query("UPDATE body_weight SET weightKg = :weightKg WHERE date = :date")
     suspend fun updateBodyWeightForDate(date: String, weightKg: Float): Int
 
-    @Query("SELECT * FROM body_weight ORDER BY date DESC LIMIT 60")
+    @Query("SELECT * FROM body_weight ORDER BY date DESC")
     fun getBodyWeightHistory(): Flow<List<BodyWeightEntity>>
-
-    @Query("SELECT * FROM body_weight WHERE date = :date LIMIT 1")
-    suspend fun getBodyWeightForDate(date: String): BodyWeightEntity?
 }

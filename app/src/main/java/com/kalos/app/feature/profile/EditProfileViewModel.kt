@@ -1,5 +1,10 @@
 package com.kalos.app.feature.profile
 
+import android.util.Log
+import androidx.lifecycle.SavedStateHandle
+import com.kalos.app.core.ui.util.EditorDraft
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,6 +21,7 @@ import javax.inject.Inject
 import com.kalos.app.core.ui.util.parseDecimal
 import com.kalos.app.core.ui.util.toDecimalInput
 
+@Serializable
 data class EditProfileState(
     val name: String = "",
     val age: String = "25",
@@ -25,10 +31,11 @@ data class EditProfileState(
     val targetWeightKg: String = "70",
     val activityLevel: ActivityLevel = ActivityLevel.MODERATE,
     val goal: FitnessGoal = FitnessGoal.MAINTAIN,
-    val isSaving: Boolean = false,
-    val savedSuccessfully: Boolean = false,
+    @Transient val isSaving: Boolean = false,
+    @Transient val savedSuccessfully: Boolean = false,
+    @Transient val saveFailed: Boolean = false,
     /** L'objectif de forme change alors que les macros sont réglées à la main : on demande. */
-    val askRecalculate: Boolean = false,
+    @Transient val askRecalculate: Boolean = false,
 ) {
     val isAgeValid: Boolean get() = age.toIntOrNull() in AGE_RANGE
     val isHeightValid: Boolean get() = heightCm.isIn(HEIGHT_RANGE)
@@ -47,6 +54,7 @@ data class EditProfileState(
 
 @HiltViewModel
 class EditProfileViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val userRepository: UserRepository,
     private val calculateMacroGoals: CalculateMacroGoalsUseCase,
 ) : ViewModel() {
@@ -55,6 +63,11 @@ class EditProfileViewModel @Inject constructor(
     val state: StateFlow<EditProfileState> = _state
 
     private var originalFitnessGoal: FitnessGoal? = null
+    private val draft = EditorDraft(savedStateHandle, EditProfileState.serializer()) {
+        listOf(it.name, it.age, it.sex, it.heightCm, it.weightKg, it.targetWeightKg, it.activityLevel, it.goal)
+    }
+
+    fun hasChanges(state: EditProfileState) = draft.hasChanges(state)
 
     init {
         viewModelScope.launch {
@@ -69,6 +82,8 @@ class EditProfileViewModel @Inject constructor(
                     )
                 }
             }
+            _state.update(draft::start)
+            _state.collect(draft::save)
         }
     }
 
@@ -96,6 +111,8 @@ class EditProfileViewModel @Inject constructor(
         viewModelScope.launch { save(recalculateGoal = recalculate) }
     }
 
+    fun onSaveFailedShown() = _state.update { it.copy(saveFailed = false) }
+
     fun onDismissRecalculate() = _state.update { it.copy(askRecalculate = false) }
 
     private suspend fun save(recalculateGoal: Boolean) {
@@ -109,8 +126,14 @@ class EditProfileViewModel @Inject constructor(
             onboardingCompleted = true,
         )
         _state.update { it.copy(isSaving = true) }
-        userRepository.saveProfile(profile)
-        if (recalculateGoal) userRepository.saveGoal(calculateMacroGoals(profile))
-        _state.update { it.copy(isSaving = false, savedSuccessfully = true) }
+        runCatching {
+            userRepository.saveProfile(profile)
+            if (recalculateGoal) userRepository.saveGoal(calculateMacroGoals(profile))
+        }
+            .onSuccess { _state.update { it.copy(isSaving = false, savedSuccessfully = true) } }
+            .onFailure { e ->
+                Log.w("Kalos", "Profile not saved", e)
+                _state.update { it.copy(isSaving = false, saveFailed = true) }
+            }
     }
 }

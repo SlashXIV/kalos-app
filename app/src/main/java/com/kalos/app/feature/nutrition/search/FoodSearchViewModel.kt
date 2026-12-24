@@ -31,7 +31,8 @@ import androidx.annotation.StringRes
 data class FoodSearchUiState(
     val query: String = "",
     val results: List<Food> = emptyList(),
-    val recent: List<Food> = emptyList(),
+    /** Null tant que la base n'a pas répondu : ne pas annoncer « aucun aliment récent » à tort. */
+    val recent: List<Food>? = null,
     val favorites: List<Food> = emptyList(),
     val selectedFood: Food? = null,
     val amountG: String = "100",
@@ -82,12 +83,6 @@ class FoodSearchViewModel @Inject constructor(
     private val _onlyCustom = MutableStateFlow(false)
 
     init {
-        val startQuery = savedStateHandle.get<String>("query").orEmpty()
-        if (startQuery.isNotEmpty()) {
-            _state.update { it.copy(query = startQuery, isLoading = true) }
-            _query.value = startQuery
-        }
-
         viewModelScope.launch {
             combine(_query, _categoryFilter, _onlyCustom) { q, cat, custom -> Triple(q, cat, custom) }
                 // Pas de distinctUntilChanged : une lettre tapée puis effacée attend quand même sa réponse.

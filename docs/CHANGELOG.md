@@ -2,6 +2,35 @@
 
 ---
 
+## v4.4.5 — 24 December 2026
+
+### Added — saisie protégée
+
+- **Quitter un éditeur demande avant d'abandonner la saisie**, par la flèche comme par le geste : séance, programme, repas favori, aliment, profil, objectifs. Rien n'est demandé si rien n'a changé.
+- **La saisie survit à la fermeture de l'app par Android** (appel, autre app gourmande) et à la rotation. L'activité libre la garde aussi.
+- Un enregistrement impossible (téléphone plein) affiche un message et laisse la saisie à l'écran, au lieu de fermer l'app.
+
+### Fixed — grande police
+
+- À 200 %, plus de mot coupé ni de charge rognée : en séance, les champs passent sous le numéro de la série ; les mesures passent sous leur libellé quand la place manque.
+
+### Fixed — écrans et données
+
+- **Calendrier, historique du poids et jours de repas ne s'arrêtent plus au soixantième jour** : d'anciennes séances faites s'affichaient « planifiées ».
+- **Premier lancement** : Aujourd'hui dit que l'objectif de 2 000 kcal est une valeur de départ et mène au profil. Le Bilan utilise le même.
+- Un programme supprimé ne revient plus au lancement suivant ; le nombre de jours par semaine suit les séances réellement prévues.
+- Repas favoris : la liste défile. Caméra refusée deux fois : le bouton ouvre les réglages du téléphone.
+- Eau : une saisie illisible ou démesurée est refusée avec les bornes, au lieu de fermer la fenêtre sans rien dire.
+- « nestle » trouve « Nestlé » ; taille affichée au demi-centimètre ; l'écart de poids dit depuis quand ; la ligne « Dernière fois » se lit en entier.
+- Les écrans n'annoncent plus « aucun repas » ou « aucune séance » le temps de lire la base.
+- Textes : vouvoiement partout, espaces insécables, plus d'emoji dans les notifications, « Moins caloriques d'abord » à la place de « Volume eating ». TalkBack nomme la quantité d'eau et lit les noms de repas et d'exercices comme des titres.
+
+### Removed — code mort
+
+- Deux écrans jamais ouverts, une trentaine de fonctions sans appelant, un filtre de matériel sans bouton et la bibliothèque Coil, inutilisée.
+
+---
+
 ## v4.4.4 — 24 December 2026
 
 ### Fixed — rappels

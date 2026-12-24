@@ -2,7 +2,6 @@ package com.kalos.app.core.data.repository
 
 import androidx.room.withTransaction
 import com.kalos.app.core.data.mapper.toDomain
-import com.kalos.app.core.data.mapper.toEntity
 import com.kalos.app.core.database.KalosDatabase
 import com.kalos.app.core.database.dao.ExerciseDao
 import com.kalos.app.core.database.dao.WorkoutLogDao
@@ -132,33 +131,6 @@ class WorkoutRepositoryImpl @Inject constructor(
             exercises = exercises,
             activityType = ActivityType.entries.find { it.name == entity.activityType },
             energyKcal = entity.energyKcal)
-    }
-
-    override suspend fun startLog(log: WorkoutLog): Long = database.withTransaction {
-        val logId = logDao.insertLog(WorkoutLogEntity(
-            templateId = log.templateId, templateName = log.templateName,
-            date = log.date, startedAt = log.startedAt))
-        log.exercises.forEachIndexed { i, le ->
-            logDao.insertLogExercise(WorkoutLogExEntity(
-                logId = logId, exerciseId = le.exercise.id,
-                exerciseName = le.exercise.name, orderIndex = i,
-                status = le.status.name,
-                replacedExerciseName = le.replacedExerciseName))
-        }
-        logId
-    }
-
-    override suspend fun finishLog(logId: Long, durationSecs: Long, totalVolume: Float) {
-        val entity = logDao.getById(logId) ?: return
-        logDao.updateLog(entity.copy(finishedAt = System.currentTimeMillis(),
-            durationSecs = durationSecs, totalVolumeKg = totalVolume))
-    }
-
-    override suspend fun upsertSet(logId: Long, exerciseId: Long, set: WorkoutSet): Long {
-        return logDao.upsertSet(WorkoutLogSetEntity(
-            id = set.id, logExerciseId = set.logExerciseId, setNumber = set.setNumber,
-            reps = set.reps, weightKg = set.weightKg, durationSecs = set.durationSecs,
-            isCompleted = set.isCompleted, rpe = set.rpe))
     }
 
     override suspend fun getMaxWeight(exerciseId: Long): Float? = logDao.getMaxWeight(exerciseId)

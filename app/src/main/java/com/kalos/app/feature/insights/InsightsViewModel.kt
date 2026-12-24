@@ -140,8 +140,10 @@ class InsightsViewModel @Inject constructor(
         val periodStart = today.minusDays((data.period.days - 1).toLong())
 
         // ── Nutrition ──────────────────────────────────────────────────────────
-        val goalKcal = data.goal?.kcal ?: 0
-        val goalProtein = data.goal?.proteinG ?: 0
+        // Même objectif par défaut que les autres écrans tant qu'aucun n'est enregistré.
+        val goal = data.goal ?: NutritionGoal()
+        val goalKcal = goal.kcal
+        val goalProtein = goal.proteinG
         val tracked = data.summaries
             .filter { it.totalKcal > 0f }
             .sortedBy { it.date }

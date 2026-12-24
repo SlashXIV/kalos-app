@@ -1,5 +1,10 @@
 package com.kalos.app.feature.nutrition
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.kalos.app.core.domain.model.NutritionGoal
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -113,6 +117,7 @@ fun NutritionScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val todayWorkout by viewModel.todayWorkout.collectAsStateWithLifecycle()
     val templates by viewModel.mealTemplates.collectAsStateWithLifecycle()
+    val needsProfile by viewModel.needsProfile.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -146,7 +151,7 @@ fun NutritionScreen(
                 if (templates.isEmpty()) {
                     Text(stringResource(R.string.favorite_apply_empty))
                 } else {
-                    Column {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
                         templates.forEach { t ->
                             ListItem(
                                 headlineContent = { Text(t.name) },
@@ -270,6 +275,18 @@ fun NutritionScreen(
 
             item(key = "summary") { DaySummary(state, onGoalReached = viewModel::claimGoalMoment) }
 
+            if (needsProfile && state.isToday) item(key = "profile") {
+                KalosCard {
+                    Text(stringResource(R.string.today_no_profile, formatGroupedInt(state.goal.kcal)), style = MaterialTheme.typography.bodyMedium)
+                    KalosButton(
+                        stringResource(R.string.today_fill_profile),
+                        onClick = { navController.navigate(Screen.EditProfile.route) },
+                        ghost = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
             item(key = "hydration") {
                 HydrationCard(
                     waterMl = state.waterMl,
@@ -287,6 +304,7 @@ fun NutritionScreen(
                     MealTicket(
                         mealType = mealType,
                         entry = entry,
+                        isLoading = state.isLoading,
                         onAddFood = { navController.navigate(Screen.FoodSearch.route(mealType.name, state.date)) },
                         onRemoveItem = ::removeItem,
                         onApplyFavorite = { applyForMeal = mealType },
@@ -439,6 +457,7 @@ private const val GOAL_SWEEP_MS = 700
 private fun MealTicket(
     mealType: MealType,
     entry: MealEntry?,
+    isLoading: Boolean,
     onAddFood: () -> Unit,
     onRemoveItem: (MealItem) -> Unit,
     onApplyFavorite: () -> Unit,
@@ -446,7 +465,7 @@ private fun MealTicket(
 ) {
     MeasureTicket {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(mealType.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(mealType.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
             if (entry != null && entry.items.isNotEmpty()) {
                 Text(
                     "${formatGroupedInt(entry.totalKcal.roundToInt())} ${stringResource(R.string.kcal_label)}",
@@ -498,7 +517,7 @@ private fun MealTicket(
                     }
                 }
             }
-        } else {
+        } else if (!isLoading) {
             Text(
                 stringResource(R.string.meal_empty),
                 style = MaterialTheme.typography.bodySmall,
@@ -591,10 +610,8 @@ private fun HydrationCard(
         WaterAmountDialog(
             title = stringResource(R.string.water_goal_dialog),
             initialValue = waterGoalMl.toString(),
-            onConfirm = { v ->
-                v.toIntOrNull()?.let { onSetGoal(it) }
-                showGoalDialog = false
-            },
+            allowed = NutritionGoal.MIN_WATER_GOAL_ML..10_000,
+            onConfirm = { onSetGoal(it); showGoalDialog = false },
             onDismiss = { showGoalDialog = false },
         )
     }
@@ -604,10 +621,8 @@ private fun HydrationCard(
             title = stringResource(R.string.water_custom_dialog),
             initialValue = "",
             hint = stringResource(R.string.water_custom_hint),
-            onConfirm = { v ->
-                v.toIntOrNull()?.let { if (it != 0) onAdd(it) }
-                showCustomDialog = false
-            },
+            allowed = -5_000..5_000,
+            onConfirm = { onAdd(it); showCustomDialog = false },
             onDismiss = { showCustomDialog = false },
         )
     }
@@ -618,10 +633,13 @@ private fun WaterAmountDialog(
     title: String,
     initialValue: String,
     hint: String? = null,
-    onConfirm: (String) -> Unit,
+    allowed: IntRange,
+    onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var value by remember { mutableStateOf(initialValue) }
+    val amount = value.trim().toIntOrNull()?.takeIf { it in allowed && it != 0 }
+    val isError = value.isNotBlank() && amount == null
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -632,14 +650,17 @@ private fun WaterAmountDialog(
                     onValueChange = { value = it },
                     suffix = { Text(stringResource(R.string.unit_ml)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
+                    isError = isError,
+                    supportingText = if (isError) ({ Text(stringResource(R.string.water_range, allowed.first, allowed.last)) }) else null,
+                    // Le titre de la fenêtre nomme le champ, sinon TalkBack dit seulement « champ de saisie ».
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
                 )
                 if (hint != null) {
                     Text(hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(value) }) { Text(stringResource(R.string.action_validate)) } },
+        confirmButton = { TextButton(onClick = { amount?.let(onConfirm) }, enabled = amount != null) { Text(stringResource(R.string.action_validate)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
@@ -651,20 +672,20 @@ private fun buildDailySummary(state: NutritionUiState): String {
     sb.appendLine("Date : ${state.date}")
     sb.appendLine()
 
-    sb.appendLine("Calories : ${state.totalKcal.toInt()} / ${state.goal.kcal} kcal")
-    sb.appendLine("Restant : ${(state.goal.kcal - state.totalKcal).toInt()} kcal")
+    sb.appendLine("Calories : ${state.totalKcal.roundToInt()} / ${state.goal.kcal} kcal")
+    sb.appendLine("Restant : ${(state.goal.kcal - state.totalKcal).roundToInt()} kcal")
     sb.appendLine()
 
-    sb.appendLine("Protéines : ${state.totalProtein.toInt()} / ${state.goal.proteinG} g")
-    sb.appendLine("Restant : ${(state.goal.proteinG - state.totalProtein).toInt()} g")
+    sb.appendLine("Protéines : ${state.totalProtein.roundToInt()} / ${state.goal.proteinG} g")
+    sb.appendLine("Restant : ${(state.goal.proteinG - state.totalProtein).roundToInt()} g")
     sb.appendLine()
 
-    sb.appendLine("Glucides : ${state.totalCarbs.toInt()} / ${state.goal.carbsG} g")
-    sb.appendLine("Restant : ${(state.goal.carbsG - state.totalCarbs).toInt()} g")
+    sb.appendLine("Glucides : ${state.totalCarbs.roundToInt()} / ${state.goal.carbsG} g")
+    sb.appendLine("Restant : ${(state.goal.carbsG - state.totalCarbs).roundToInt()} g")
     sb.appendLine()
 
-    sb.appendLine("Lipides : ${state.totalFat.toInt()} / ${state.goal.fatG} g")
-    sb.appendLine("Restant : ${(state.goal.fatG - state.totalFat).toInt()} g")
+    sb.appendLine("Lipides : ${state.totalFat.roundToInt()} / ${state.goal.fatG} g")
+    sb.appendLine("Restant : ${(state.goal.fatG - state.totalFat).roundToInt()} g")
     sb.appendLine()
 
     sb.append("Hydratation : ${state.waterMl} / ${state.waterGoalMl} ml")
@@ -681,7 +702,7 @@ private fun buildDailySummary(state: NutritionUiState): String {
             sb.appendLine()
             sb.appendLine("${meal.mealType.label} :")
             consolidate(meal.items).forEach { item ->
-                sb.appendLine("- ${item.food.name} — ${item.totalAmountG.toInt()} ${if (item.food.servingUnit == "ml") "ml" else "g"} — ${item.totalKcal.toInt()} kcal")
+                sb.appendLine("- ${item.food.name} — ${item.totalAmountG.roundToInt()} ${if (item.food.servingUnit == "ml") "ml" else "g"} — ${item.totalKcal.roundToInt()} kcal")
             }
         }
     }

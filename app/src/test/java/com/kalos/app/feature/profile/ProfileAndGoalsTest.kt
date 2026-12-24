@@ -1,5 +1,6 @@
 package com.kalos.app.feature.profile
 
+import androidx.lifecycle.SavedStateHandle
 import com.kalos.app.FakeUsers
 import com.kalos.app.MainRule
 import com.kalos.app.core.domain.model.FitnessGoal
@@ -24,8 +25,8 @@ class ProfileAndGoalsTest {
     private val profile = UserProfile(name = "Essai", age = 31, heightCm = 178.5f, weightKg = 82.5f, targetWeightKg = 78.5f, onboardingCompleted = true)
     private val manual = NutritionGoal(2300, 180, 220, 75, isCustom = true)
 
-    private fun editProfile(users: FakeUsers) = rule.keep(EditProfileViewModel(users, macros))
-    private fun editGoals(users: FakeUsers) = rule.keep(EditGoalsViewModel(users, macros, tdee, bmr))
+    private fun editProfile(users: FakeUsers) = rule.keep(EditProfileViewModel(SavedStateHandle(), users, macros))
+    private fun editGoals(users: FakeUsers) = rule.keep(EditGoalsViewModel(SavedStateHandle(), users, macros, tdee, bmr))
 
     @Test
     fun emptyOrAbsurdFieldsAreNotSaved() {

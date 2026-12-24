@@ -33,10 +33,7 @@ data class NutritionUiState(
     val waterMl: Int = 0,
     val waterGoalMl: Int = NutritionGoal.DEFAULT_WATER_ML,
 ) {
-    val waterProgress: Float get() = if (waterGoalMl > 0) (waterMl.toFloat() / waterGoalMl).coerceIn(0f, 1f) else 0f
     val isWaterGoalReached: Boolean get() = waterMl >= waterGoalMl
-    val waterDisplayTotal: String get() = if (waterMl >= 1000) "${"%.1f".format(waterMl / 1000f)} L" else "$waterMl ml"
-    val waterDisplayGoal: String get() = if (waterGoalMl >= 1000) "${"%.1f".format(waterGoalMl / 1000f)} L" else "$waterGoalMl ml"
 }
 
 data class TodayWorkout(val template: WorkoutTemplate, val done: Boolean)
@@ -77,6 +74,11 @@ class NutritionViewModel @Inject constructor(
         _date.compareAndSet(lastToday.toString(), today.toString())
         lastToday = today
     }
+
+    /** Ni profil ni objectif choisi : les cibles affichées sont des valeurs de départ, l'écran le dit. */
+    val needsProfile: StateFlow<Boolean> = combine(userRepository.observeProfile(), userRepository.observeGoal()) { profile, goal ->
+        profile == null && goal == null
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val mealTemplates: StateFlow<List<MealTemplate>> = mealTemplateRepository.getTemplates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

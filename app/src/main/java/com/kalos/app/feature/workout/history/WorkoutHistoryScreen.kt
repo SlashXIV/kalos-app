@@ -2,26 +2,21 @@ package com.kalos.app.feature.workout.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -50,7 +45,6 @@ import com.kalos.app.core.domain.model.WorkoutSet
 import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.KalosCard
 import com.kalos.app.core.ui.component.MeSeriesChart
-import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.formatGroupedInt
@@ -67,56 +61,13 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun WorkoutHistoryScreen(
-    navController: NavController,
-    viewModel: WorkoutHistoryViewModel = hiltViewModel(),
-) {
-    val logs by viewModel.logs.collectAsStateWithLifecycle()
-    val clipboardManager = LocalClipboardManager.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            ScreenHeader(
-                title = stringResource(R.string.training_tab_history),
-                small = true,
-                modifier = Modifier.padding(horizontal = 16.dp),
-                navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-                    }
-                },
-            ) {
-                if (logs.isNotEmpty()) {
-                    IconButton(onClick = {
-                        clipboardManager.setText(AnnotatedString(buildWorkoutClipboard(logs)))
-                        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.training_copied)) }
-                    }) {
-                        Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.training_copy_history))
-                    }
-                }
-            }
-            WorkoutHistoryContent(
-                viewModel = viewModel,
-                navController = navController,
-                bottomPadding = padding.calculateBottomPadding() + 24.dp,
-            )
-        }
-    }
-}
-
-@Composable
 fun WorkoutHistoryTabContent(
     navController: NavController,
     bottomPadding: Dp,
     viewModel: WorkoutHistoryViewModel = hiltViewModel(),
 ) {
-    val logs by viewModel.logs.collectAsStateWithLifecycle()
+    val loaded by viewModel.logs.collectAsStateWithLifecycle()
+    val logs = loaded.orEmpty()
     val clipboardManager = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -146,7 +97,8 @@ private fun WorkoutHistoryContent(
     bottomPadding: Dp,
     onCopyClick: (() -> Unit)? = null,
 ) {
-    val logs by viewModel.logs.collectAsStateWithLifecycle()
+    val loaded by viewModel.logs.collectAsStateWithLifecycle()
+    val logs = loaded ?: return  // base pas encore lue : ni liste ni « aucune séance »
     val weeklyVolumes = remember(logs) { computeWeeklyVolumes(logs) }
 
     if (logs.isEmpty()) {

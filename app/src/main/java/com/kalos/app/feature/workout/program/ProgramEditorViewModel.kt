@@ -1,5 +1,9 @@
 package com.kalos.app.feature.workout.program
 
+import android.util.Log
+import com.kalos.app.core.ui.util.EditorDraft
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,14 +20,16 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@Serializable
 data class ProgramEditorState(
     val name: String = "",
     val description: String = "",
     val durationWeeks: Int = 4,
     val assignments: Map<Int, WorkoutTemplate?> = (1..7).associateWith { null },
-    val templates: List<WorkoutTemplate> = emptyList(),
+    @Transient val templates: List<WorkoutTemplate> = emptyList(),
     val isCustom: Boolean = true,
-    val isSaved: Boolean = false,
+    @Transient val isSaved: Boolean = false,
+    @Transient val saveFailed: Boolean = false,
 )
 
 @HiltViewModel
@@ -39,14 +45,20 @@ class ProgramEditorViewModel @Inject constructor(
     private val _state = MutableStateFlow(ProgramEditorState())
     val state: StateFlow<ProgramEditorState> = _state.asStateFlow()
 
+    private val draft = EditorDraft(savedStateHandle, ProgramEditorState.serializer()) {
+        listOf(it.name, it.description, it.durationWeeks, it.assignments.mapValues { (_, t) -> t?.id })
+    }
+
+    fun hasChanges(state: ProgramEditorState) = draft.hasChanges(state)
+
     init {
         viewModelScope.launch {
             workoutRepository.getTemplates().collect { templates ->
                 _state.update { it.copy(templates = templates) }
             }
         }
-        if (programId > 0L) {
-            viewModelScope.launch {
+        viewModelScope.launch {
+            if (programId > 0L) {
                 programRepository.getById(programId)?.let { program ->
                     original = program
                     _state.update {
@@ -62,6 +74,8 @@ class ProgramEditorViewModel @Inject constructor(
                     }
                 }
             }
+            _state.update { draft.start(it).copy(templates = it.templates) }
+            _state.collect(draft::save)
         }
     }
 
@@ -86,27 +100,38 @@ class ProgramEditorViewModel @Inject constructor(
                         dayOfWeek = day,
                     )
                 }
-            programRepository.save(
-                // Repart du programme enregistré : ce que l'éditeur ne montre pas (actif, date) est gardé.
-                (original ?: TrainingProgram(name = "")).copy(
-                    name = s.name.trim(),
-                    description = s.description.trim(),
-                    durationWeeks = s.durationWeeks,
-                    daysPerWeek = workouts.size,
-                    isCustom = true,
-                    workouts = workouts,
+            write {
+                programRepository.save(
+                    // Repart du programme enregistré : ce que l'éditeur ne montre pas (actif, date) est gardé.
+                    (original ?: TrainingProgram(name = "")).copy(
+                        name = s.name.trim(),
+                        description = s.description.trim(),
+                        durationWeeks = s.durationWeeks,
+                        daysPerWeek = workouts.size,
+                        isCustom = true,
+                        workouts = workouts,
+                    )
                 )
-            )
-            _state.update { it.copy(isSaved = true) }
+            }
         }
     }
+
+    private suspend fun write(action: suspend () -> Unit) {
+        runCatching { action() }
+            .onSuccess { _state.update { it.copy(isSaved = true) } }
+            .onFailure { e ->
+                Log.w("Kalos", "Program not saved", e)
+                _state.update { it.copy(saveFailed = true) }
+            }
+    }
+
+    fun onSaveFailedShown() = _state.update { it.copy(saveFailed = false) }
 
     fun delete() {
         if (programId <= 0L) return
         viewModelScope.launch {
             val s = _state.value
-            programRepository.delete(TrainingProgram(id = programId, name = s.name, isCustom = true))
-            _state.update { it.copy(isSaved = true) }
+            write { programRepository.delete(TrainingProgram(id = programId, name = s.name, isCustom = true)) }
         }
     }
 }

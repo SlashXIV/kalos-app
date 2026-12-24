@@ -61,7 +61,8 @@ class ProgramRepositoryImpl @Inject constructor(
         }
         return TrainingProgram(
             id = entity.id, name = entity.name, description = entity.description,
-            durationWeeks = entity.durationWeeks, daysPerWeek = entity.daysPerWeek,
+            durationWeeks = entity.durationWeeks, // Compté sur les séances liées : la valeur enregistrée ne suit pas celles ajoutées depuis l'éditeur de séance.
+            daysPerWeek = workouts.map { it.dayOfWeek }.distinct().size.takeIf { it > 0 } ?: entity.daysPerWeek,
             isActive = entity.isActive, isCustom = entity.isCustom, createdAt = entity.createdAt,
             workouts = workouts,
         )

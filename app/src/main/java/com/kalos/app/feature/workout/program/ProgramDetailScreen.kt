@@ -203,7 +203,7 @@ private fun ProgramWorkoutRow(pw: ProgramWorkout) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        InstrumentLabel(day.take(3), Modifier.width(40.dp), color = MaterialTheme.colorScheme.primary)
+        InstrumentLabel(day.take(3), Modifier.width(40.dp), color = MaterialTheme.colorScheme.primary, singleLine = true)
         Column(modifier = Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyMedium)
             if (week != null) {

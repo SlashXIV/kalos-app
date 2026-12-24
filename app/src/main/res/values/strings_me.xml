@@ -67,23 +67,23 @@
     <string name="me_period_month">30 jours</string>
     <string name="me_insights_keep">À retenir</string>
     <string-array name="insights_headline_empty">
-        <item>Rien à analyser pour l’instant — logue tes repas et tes séances pour voir ton bilan.</item>
+        <item>Rien à analyser pour l’instant — enregistrez vos repas et vos séances pour voir votre bilan.</item>
     </string-array>
     <string-array name="insights_headline_all_good">
-        <item>Période solide, tu tiens le cap.</item>
+        <item>Période solide, vous tenez le cap.</item>
         <item>Beau travail sur cette période.</item>
-        <item>Régularité au rendez-vous, continue comme ça.</item>
-        <item>Tout est aligné : assiette et séances suivent.</item>
+        <item>Régularité au rendez-vous, continuez comme ça.</item>
+        <item>Tout est aligné : assiette et séances suivent.</item>
     </string-array>
     <string-array name="insights_headline_nutrition_only">
         <item>Alimentation carrée, mais peu de séances.</item>
-        <item>Côté assiette c’est bon ; l’entraînement est à relancer.</item>
+        <item>Côté assiette c’est bon ; l’entraînement est à relancer.</item>
         <item>Nutrition maîtrisée, il manque du volume à l’entraînement.</item>
     </string-array>
     <string-array name="insights_headline_training_only">
         <item>Bonne assiduité en séance, mais l’alimentation dérape.</item>
-        <item>Entraînement régulier ; à resserrer côté calories.</item>
-        <item>Tu t’entraînes bien — l’assiette reste à cadrer.</item>
+        <item>Entraînement régulier ; à resserrer côté calories.</item>
+        <item>Vous vous entraînez bien — l’assiette reste à cadrer.</item>
     </string-array>
     <string-array name="insights_headline_mid">
         <item>Bon rythme, avec quelques écarts.</item>
@@ -95,29 +95,29 @@
         <item>Des hauts et des bas sur cette période.</item>
         <item>Semaine difficile à tenir — on repart au propre.</item>
     </string-array>
-    <string name="insights_hl_days_value">%1$d/%2$d j</string>
+    <string name="insights_hl_days_value">%1$d/%2$d j</string>
     <string name="insights_hl_days_label">calories dans la cible</string>
-    <string name="insights_hl_protein_value">%1$d g</string>
+    <string name="insights_hl_protein_value">%1$d g</string>
     <string name="insights_hl_count">%1$d</string>
     <string name="insights_hl_protein_label">protéines / j</string>
     <plurals name="insights_hl_sessions_label">
         <item quantity="one">séance</item>
         <item quantity="other">séances</item>
     </plurals>
-    <string name="insights_hl_weight_value">%1$s kg</string>
+    <string name="insights_hl_weight_value">%1$s kg</string>
     <string name="insights_hl_weight_label">sur la période</string>
-    <string name="notif_nutrition_title">N’oubliez pas de journaliser 🥗</string>
+    <string name="notif_nutrition_title">N’oubliez pas de journaliser</string>
     <string name="notif_nutrition_body">Aucun repas enregistré aujourd’hui — suivez votre nutrition pour progresser.</string>
-    <string name="notif_workout_title">Il est temps de s’entraîner 💪</string>
-    <string name="notif_workout_never">Vous n’avez encore fait aucune séance — commencez aujourd’hui !</string>
+    <string name="notif_workout_title">Il est temps de s’entraîner</string>
+    <string name="notif_workout_never">Vous n’avez encore fait aucune séance — commencez aujourd’hui !</string>
     <plurals name="notif_workout_since">
-        <item quantity="one">Dernière séance il y a %1$d jour — remettez-vous en selle !</item>
-        <item quantity="other">Dernière séance il y a %1$d jours — remettez-vous en selle !</item>
+        <item quantity="one">Dernière séance il y a %1$d jour — remettez-vous en selle !</item>
+        <item quantity="other">Dernière séance il y a %1$d jours — remettez-vous en selle !</item>
     </plurals>
-    <string name="notif_water_title">Pensez à vous hydrater 💧</string>
-    <string name="notif_water_body">%1$d ml bus — objectif %2$d ml.</string>
-    <string name="notif_program_today">Séance aujourd’hui 💪</string>
-    <string name="notif_program_tomorrow">Rappel : séance demain</string>
+    <string name="notif_water_title">Pensez à vous hydrater</string>
+    <string name="notif_water_body">%1$d ml bus — objectif %2$d ml.</string>
+    <string name="notif_program_today">Séance aujourd’hui</string>
+    <string name="notif_program_tomorrow">Rappel : séance demain</string>
     <string name="notif_program_unnamed">Séance</string>
     <string name="notif_rest_channel">Fin du repos</string>
     <string name="notif_rest_channel_desc">Vibre quand le repos se termine, téléphone verrouillé ou dans une autre app</string>
@@ -148,10 +148,10 @@
     <string name="me_insights_weight_need">Au moins deux pesées sur la période sont nécessaires pour voir la tendance.</string>
     <string name="me_insights_variation">Variation</string>
     <string name="me_insights_pace">Rythme</string>
-    <string name="me_verdict_on_track">En ligne avec ton objectif.</string>
+    <string name="me_verdict_on_track">En ligne avec votre objectif.</string>
     <string name="me_verdict_stalled">Stagnation sur la période.</string>
-    <string name="me_verdict_opposite">Direction opposée à ton objectif.</string>
-    <string name="me_verdict_neutral">Écart par rapport à ton maintien.</string>
+    <string name="me_verdict_opposite">Direction opposée à votre objectif.</string>
+    <string name="me_verdict_neutral">Écart par rapport à votre maintien.</string>
     <string name="me_insights_this_week">Cette semaine</string>
     <string name="me_insights_in_period">Sur la période</string>
     <string name="me_insights_sessions_chart">Séances par semaine (4 dernières)</string>
@@ -182,7 +182,7 @@
     <string name="me_profile_weight">Poids</string>
     <string name="me_profile_height">Taille</string>
     <string name="me_profile_target">Objectif</string>
-    <string name="me_profile_tdee">TDEE estimé : %1$s kcal/j — %2$s</string>
+    <string name="me_profile_tdee">TDEE estimé : %1$s kcal/j — %2$s</string>
     <string name="me_profile_reference_note">Le poids ci-dessus est la référence du calcul — il peut différer de votre dernière pesée.</string>
     <string name="me_profile_use_last_weight">Utiliser ma dernière pesée (%1$s)</string>
     <string name="me_profile_no_profile">Aucun profil configuré. Touchez « Modifier le profil » pour commencer.</string>
@@ -195,6 +195,7 @@
 
     <!-- Modifier le profil -->
     <string name="me_edit_first_name">Prénom</string>
+    <string name="me_weight_delta_since">%1$s kg depuis le %2$s</string>
     <string name="me_edit_range">Entre %1$d et %2$d</string>
     <string name="me_edit_recalculate_title">Recalculer vos objectifs ?</string>
     <string name="me_edit_recalculate_body">Vos calories et vos macros sont réglées à la main. Le nouvel objectif de forme peut les remplacer par des valeurs calculées.</string>
@@ -215,9 +216,9 @@
     <string name="me_goals_adjust">Ajustement · %1$s</string>
     <string name="me_goals_computed">Objectif calculé</string>
     <string name="me_goals_macros_auto">Répartition automatique des macros</string>
-    <string name="me_goals_formula_per_kg">%1$s g/kg × %2$d kg</string>
-    <string name="me_goals_formula_rest">reste : %1$s kcal</string>
-    <string name="me_goals_macro_value">%1$s g → %2$s kcal</string>
+    <string name="me_goals_formula_per_kg">%1$s g/kg × %2$d kg</string>
+    <string name="me_goals_formula_rest">reste : %1$s kcal</string>
+    <string name="me_goals_macro_value">%1$s g → %2$s kcal</string>
     <string name="me_goals_adjust_hint">Vous pouvez ajuster librement les valeurs ci-dessous.</string>
     <string name="me_goals_daily_kcal">Objectif calorique quotidien</string>
     <string name="me_goals_kcal_field">Calories (kcal)</string>
@@ -226,7 +227,7 @@
     <string name="me_goals_carbs_field">Glucides (g)</string>
     <string name="me_goals_fat_field">Lipides (g)</string>
     <string name="me_goals_excess">Ces macros font %1$s kcal, plus que l’objectif de %2$s kcal. En les atteignant toutes, vous dépasseriez vos calories.</string>
-    <string name="me_goals_equivalences">1 g de protéines = 4 kcal · 1 g de glucides = 4 kcal · 1 g de lipides = 9 kcal</string>
+    <string name="me_goals_equivalences">1 g de protéines = 4 kcal · 1 g de glucides = 4 kcal · 1 g de lipides = 9 kcal</string>
 
     <!-- Paramètres -->
     <string name="me_settings_title">Paramètres</string>

@@ -1,5 +1,7 @@
 package com.kalos.app.feature.workout.builder
 
+import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.rememberGuardedBack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,13 +70,14 @@ fun WorkoutBuilderScreen(
     viewModel: WorkoutBuilderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val back = rememberGuardedBack(viewModel.hasChanges(state)) { navController.popBackStack() }
+    if (state.saveFailed) SaveFailedDialog(onDismiss = viewModel::onSaveFailedShown)
     val currentEntry = navController.currentBackStackEntry
 
     var editingExerciseIndex by remember { mutableStateOf<Int?>(null) }
     var editSets by remember { mutableStateOf("") }
     var editReps by remember { mutableStateOf("") }
 
-    LaunchedEffect(templateId) { viewModel.loadTemplate(templateId) }
     LaunchedEffect(state.savedId) { if (state.savedId != null) navController.popBackStack() }
 
     LaunchedEffect(currentEntry) {
@@ -143,7 +146,7 @@ fun WorkoutBuilderScreen(
                     title = stringResource(if (templateId > 0) R.string.training_edit_workout else R.string.training_new_workout),
                     small = true,
                     navigation = {
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        IconButton(onClick = back) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },

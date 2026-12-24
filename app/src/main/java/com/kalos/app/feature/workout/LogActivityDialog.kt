@@ -1,5 +1,8 @@
 package com.kalos.app.feature.workout
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.kalos.app.core.ui.component.SaveFailedDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,15 +30,19 @@ fun LogActivityDialog(
     onSaved: () -> Unit,
     viewModel: LogActivityViewModel = hiltViewModel(),
 ) {
-    var name by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf<ActivityType?>(null) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf<ActivityType?>(null) }
     val weightKg by viewModel.weight.collectAsStateWithLifecycle()
     val labels = ActivityType.entries.associateWith { stringResource(activityLabelRes(it)) }
-    var hours by remember { mutableStateOf("") }
-    var minutes by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(LocalDate.now()) }
-    var showDatePicker by remember { mutableStateOf(false) }
+    var hours by rememberSaveable { mutableStateOf("") }
+    var minutes by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+
+    val saved by viewModel.saved.collectAsStateWithLifecycle()
+    LaunchedEffect(saved) { if (saved == true) { viewModel.onSavedHandled(); onSaved() } }
+    if (saved == false) SaveFailedDialog(onDismiss = viewModel::onSavedHandled)
 
     val h = hours.toIntOrNull() ?: 0
     val m = minutes.toIntOrNull() ?: 0
@@ -133,7 +140,6 @@ fun LogActivityDialog(
                 enabled = canSave,
                 onClick = {
                     viewModel.logActivity(name, type, durationSecs, date.toString(), note)
-                    onSaved()
                 },
             ) { Text(stringResource(R.string.action_save)) }
         },

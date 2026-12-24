@@ -12,17 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,44 +41,8 @@ import com.kalos.app.core.ui.component.EmptyState
 import com.kalos.app.core.ui.component.InstrumentLabel
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosCard
-import com.kalos.app.core.ui.component.ScreenHeader
-import com.kalos.app.core.ui.theme.KalosShape
 import com.kalos.app.core.ui.theme.KalosTheme
-import com.kalos.app.feature.workout.TRAINING_FAB_CLEARANCE
 import com.kalos.app.navigation.Screen
-
-@Composable
-fun ProgramsScreen(
-    navController: NavController,
-    viewModel: ProgramViewModel = hiltViewModel(),
-) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(onClick = { navController.navigate(Screen.ProgramEditor.create()) }, shape = KalosShape.card) {
-                Icon(Icons.Filled.Add, stringResource(R.string.training_new_program))
-            }
-        },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            ScreenHeader(
-                title = stringResource(R.string.training_tab_programs),
-                small = true,
-                modifier = Modifier.padding(horizontal = 16.dp),
-                navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-                    }
-                },
-            )
-            ProgramsContent(
-                navController = navController,
-                viewModel = viewModel,
-                bottomPadding = padding.calculateBottomPadding() + TRAINING_FAB_CLEARANCE,
-            )
-        }
-    }
-}
 
 @Composable
 fun ProgramsTabContent(
@@ -100,7 +60,8 @@ private fun ProgramsContent(
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val programs by viewModel.programs.collectAsStateWithLifecycle()
+    val loaded by viewModel.programs.collectAsStateWithLifecycle()
+    val programs = loaded ?: return  // base pas encore lue : ni liste ni « aucun programme »
     var programToDelete by remember { mutableStateOf<TrainingProgram?>(null) }
 
     programToDelete?.let { program ->

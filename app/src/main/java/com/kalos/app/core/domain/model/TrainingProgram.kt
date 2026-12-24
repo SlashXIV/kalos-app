@@ -1,5 +1,8 @@
 package com.kalos.app.core.domain.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class TrainingProgram(
     val id: Long = 0,
     val name: String,
@@ -15,6 +18,7 @@ data class TrainingProgram(
     fun workoutOn(dayOfWeek: Int): ProgramWorkout? = workouts.firstOrNull { it.dayOfWeek == dayOfWeek }
 }
 
+@Serializable
 data class ProgramWorkout(
     val id: Long = 0,
     val programId: Long,

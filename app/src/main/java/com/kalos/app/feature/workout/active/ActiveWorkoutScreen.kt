@@ -1,10 +1,12 @@
 package com.kalos.app.feature.workout.active
 
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -454,7 +455,7 @@ private fun ExerciseReferenceBlock(ep: ExerciseProgress, ref: ExerciseReference?
                 style = KalosTheme.type.metricSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
-            // Détail de la dernière séance : une ligne discrète, défilable si longue.
+            // Détail de la dernière séance, sur plusieurs lignes s'il le faut : rien de caché.
             if (ref.lastSessionSets.isNotEmpty()) {
                 val detail = ref.lastSessionSets.joinToString(" · ") { s ->
                     if (mode == ExerciseTrackingMode.REPS_WEIGHT) "${s.reps}×${formatKg(s.weightKg)}"
@@ -464,8 +465,6 @@ private fun ExerciseReferenceBlock(ep: ExerciseProgress, ref: ExerciseReference?
                     stringResource(R.string.training_ref_last_sets, detail),
                     style = KalosTheme.type.metricSmall,
                     color = muted,
-                    softWrap = false,
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 )
             }
         }
@@ -474,6 +473,7 @@ private fun ExerciseReferenceBlock(ep: ExerciseProgress, ref: ExerciseReference?
 
 @Composable
 private fun SetTableHeader(mode: ExerciseTrackingMode) {
+    if (isStackedSetRow()) return  // les champs occupent alors toute la largeur, avec leur nom dedans
     val showWeight = mode != ExerciseTrackingMode.DURATION
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -552,55 +552,17 @@ private fun SetRow(
     onToggleComplete: () -> Unit,
     onRemove: (() -> Unit)?,
 ) {
-    val showReps = trackingMode == ExerciseTrackingMode.REPS_WEIGHT
-    val showWeight = trackingMode == ExerciseTrackingMode.REPS_WEIGHT ||
-        trackingMode == ExerciseTrackingMode.DURATION_WEIGHT
-    val showDuration = trackingMode == ExerciseTrackingMode.DURATION ||
-        trackingMode == ExerciseTrackingMode.DURATION_WEIGHT
     val metric = KalosTheme.type.metric
-    val weightLabel = stringResource(R.string.training_field_weight, setNumber)
-    val repsLabel = stringResource(R.string.training_field_reps, setNumber)
-    val durationLabel = stringResource(R.string.training_field_duration, setNumber)
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    val stacked = isStackedSetRow()
+    val number: @Composable () -> Unit = {
         Text(
             "$setNumber",
             style = metric,
-            modifier = Modifier.width(28.dp),
+            modifier = Modifier.widthIn(min = 28.dp),
             color = if (set.isCompleted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (showWeight) {
-            KalosNumberField(
-                value = set.weight,
-                onValueChange = onWeightChange,
-                modifier = Modifier.weight(1.5f).semantics { contentDescription = weightLabel },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                isError = !set.isReadable,
-                placeholder = { Text("0", style = metric) },
-            )
-        }
-        if (showReps) {
-            KalosNumberField(
-                value = set.reps,
-                onValueChange = onRepsChange,
-                modifier = Modifier.weight(1.5f).semantics { contentDescription = repsLabel },
-                placeholder = { Text("0", style = metric) },
-            )
-        }
-        if (showDuration) {
-            // For DURATION-only mode the field takes the full row; for DURATION_WEIGHT it shares
-            // the row with the weight field at the same weight ratio.
-            KalosNumberField(
-                value = set.duration,
-                onValueChange = { onDurationChange(it.toDurationInput()) },
-                modifier = Modifier.weight(if (showWeight) 1.5f else 3f).semantics { contentDescription = durationLabel },
-                placeholder = { Text("0:00", style = metric) },
-            )
-        }
+    }
+    val actions: @Composable RowScope.() -> Unit = {
         SetStamp(setNumber, set.isCompleted, onToggleComplete)
         if (onRemove != null) {
             IconButton(onClick = onRemove) {
@@ -614,6 +576,73 @@ private fun SetRow(
         } else {
             Spacer(modifier = Modifier.width(48.dp))
         }
+    }
+    if (stacked) Column {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            number()
+            Spacer(Modifier.weight(1f))
+            actions()
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(end = 8.dp)) {
+            SetFields(setNumber, set, trackingMode, labelled = true, onRepsChange, onWeightChange, onDurationChange)
+        }
+    } else Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        number()
+        SetFields(setNumber, set, trackingMode, labelled = false, onRepsChange, onWeightChange, onDurationChange)
+        actions()
+    }
+}
+
+/** Grande police : une ligne ne loge plus numéro, deux champs et deux boutons, « 61,25 » y était rogné. */
+@Composable
+private fun isStackedSetRow(): Boolean = LocalDensity.current.fontScale >= 1.5f
+
+@Composable
+private fun RowScope.SetFields(
+    setNumber: Int,
+    set: SetInput,
+    trackingMode: ExerciseTrackingMode,
+    labelled: Boolean,
+    onRepsChange: (String) -> Unit,
+    onWeightChange: (String) -> Unit,
+    onDurationChange: (String) -> Unit,
+) {
+    val metric = KalosTheme.type.metric
+    val weightLabel = stringResource(R.string.training_field_weight, setNumber)
+    val repsLabel = stringResource(R.string.training_field_reps, setNumber)
+    val durationLabel = stringResource(R.string.training_field_duration, setNumber)
+    fun label(text: String): (@Composable () -> Unit)? = if (labelled) ({ Text(text, maxLines = 1) }) else null
+    if (trackingMode != ExerciseTrackingMode.DURATION) {
+        KalosNumberField(
+            value = set.weight,
+            onValueChange = onWeightChange,
+            modifier = Modifier.weight(1f).semantics { contentDescription = weightLabel },
+            label = label(stringResource(R.string.kg)),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            isError = !set.isReadable,
+            placeholder = { Text("0", style = metric) },
+        )
+    }
+    if (trackingMode == ExerciseTrackingMode.REPS_WEIGHT) {
+        KalosNumberField(
+            value = set.reps,
+            onValueChange = onRepsChange,
+            modifier = Modifier.weight(1f).semantics { contentDescription = repsLabel },
+            label = label(stringResource(R.string.training_col_reps)),
+            placeholder = { Text("0", style = metric) },
+        )
+    } else {
+        KalosNumberField(
+            value = set.duration,
+            onValueChange = { onDurationChange(it.toDurationInput()) },
+            modifier = Modifier.weight(1f).semantics { contentDescription = durationLabel },
+            label = label(stringResource(R.string.training_col_duration)),
+            placeholder = { Text("0:00", style = metric) },
+        )
     }
 }
 

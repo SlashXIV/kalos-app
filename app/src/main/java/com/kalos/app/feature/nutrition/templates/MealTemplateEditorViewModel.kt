@@ -1,5 +1,9 @@
 package com.kalos.app.feature.nutrition.templates
 
+import android.util.Log
+import com.kalos.app.core.ui.util.EditorDraft
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,16 +21,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@Serializable
 data class EditorItem(val food: Food, val amountG: Float) {
     val kcal: Float get() = food.kcalForAmount(amountG)
 }
 
+@Serializable
 data class MealTemplateEditorUiState(
     val id: Long = -1L,
     val name: String = "",
     val items: List<EditorItem> = emptyList(),
-    val isLoading: Boolean = true,
-    val saved: Boolean = false,
+    @Transient val isLoading: Boolean = true,
+    @Transient val saved: Boolean = false,
+    @Transient val saveFailed: Boolean = false,
 ) {
     val isNew: Boolean get() = id <= 0L
     val canSave: Boolean get() = name.isNotBlank() && items.isNotEmpty()
@@ -45,21 +52,19 @@ class MealTemplateEditorViewModel @Inject constructor(
     private val _state = MutableStateFlow(MealTemplateEditorUiState(id = initialId))
     val state: StateFlow<MealTemplateEditorUiState> = _state.asStateFlow()
 
+    private val draft = EditorDraft(savedStateHandle, MealTemplateEditorUiState.serializer()) { s ->
+        listOf(s.name, s.items.map { it.food.id to it.amountG })
+    }
+
+    fun hasChanges(state: MealTemplateEditorUiState) = draft.hasChanges(state)
+
     init {
-        if (initialId > 0L) {
-            viewModelScope.launch {
-                val template = repository.getTemplate(initialId)
-                _state.update { s ->
-                    if (template == null) s.copy(isLoading = false)
-                    else s.copy(
-                        name = template.name,
-                        items = template.items.map { EditorItem(it.food, it.amountG) },
-                        isLoading = false,
-                    )
-                }
+        viewModelScope.launch {
+            if (initialId > 0L) repository.getTemplate(initialId)?.let { template ->
+                _state.update { s -> s.copy(name = template.name, items = template.items.map { EditorItem(it.food, it.amountG) }) }
             }
-        } else {
-            _state.update { it.copy(isLoading = false) }
+            _state.update { draft.start(it).copy(isLoading = false) }
+            _state.collect(draft::save)
         }
     }
 
@@ -96,8 +101,14 @@ class MealTemplateEditorViewModel @Inject constructor(
         if (!s.canSave) return
         val idArg = if (s.id > 0L) s.id else 0L
         viewModelScope.launch {
-            val newId = repository.saveTemplate(idArg, s.name.trim(), s.items.map { it.food.id to it.amountG })
-            _state.update { it.copy(id = newId, saved = true) }
+            runCatching { repository.saveTemplate(idArg, s.name.trim(), s.items.map { it.food.id to it.amountG }) }
+                .onSuccess { newId -> _state.update { it.copy(id = newId, saved = true) } }
+                .onFailure { e ->
+                    Log.w("Kalos", "Favourite meal not saved", e)
+                    _state.update { it.copy(saveFailed = true) }
+                }
         }
     }
+
+    fun onSaveFailedShown() = _state.update { it.copy(saveFailed = false) }
 }

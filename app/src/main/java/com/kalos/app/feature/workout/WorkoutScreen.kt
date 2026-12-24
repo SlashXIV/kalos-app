@@ -86,7 +86,7 @@ fun WorkoutScreen(
     )
     var templateToDelete by remember { mutableStateOf<WorkoutTemplate?>(null) }
     var showAbandonConfirm by remember { mutableStateOf(false) }
-    var showActivityDialog by remember { mutableStateOf(false) }
+    var showActivityDialog by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -160,7 +160,7 @@ fun WorkoutScreen(
             }
 
             when (selectedTab) {
-                0 -> WorkoutsTab(
+                0 -> if (!state.isLoading) WorkoutsTab(
                     templates = state.templates,
                     bottomPadding = bottom + TRAINING_FAB_CLEARANCE,
                     onStart = { navController.navigate(Screen.ActiveWorkout.route(it)) },

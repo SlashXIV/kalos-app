@@ -91,13 +91,15 @@ fun ProfileScreen(
                 }
             }
 
+            if (state.isLoading) return@Column
+
             KalosCard {
                 SectionLabel(stringResource(R.string.me_profile_physical))
                 if (profile != null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         ProfileStat(stringResource(R.string.me_profile_weight), formatKg(profile.weightKg), kgUnit, kgSpoken, Modifier.weight(1f))
                         ProfileStat(
-                            stringResource(R.string.me_profile_height), profile.heightCm.toInt().toString(),
+                            stringResource(R.string.me_profile_height), formatKg(profile.heightCm),
                             stringResource(R.string.cm), stringResource(R.string.me_unit_cm_spoken), Modifier.weight(1f),
                         )
                         ProfileStat(stringResource(R.string.me_profile_target), formatKg(profile.targetWeightKg), kgUnit, kgSpoken, Modifier.weight(1f))
@@ -161,6 +163,7 @@ fun ProfileScreen(
                     weightKg = lastWeightKg,
                     date = lastWeightDate,
                     delta = state.weightDelta,
+                    since = state.previousWeightDate,
                     onClick = { navController.navigate(Screen.WeightLog.route) },
                 )
             }
@@ -184,14 +187,16 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun BodyWeightCard(weightKg: Float, date: String, delta: Float?, onClick: () -> Unit) {
+private fun BodyWeightCard(weightKg: Float, date: String, delta: Float?, since: String?, onClick: () -> Unit) {
     val d = LocalDate.parse(date)
     val dateLabel = dayLabel(d, "d MMM")
     val kg = stringResource(R.string.kg)
-    val deltaLabel = delta?.let { (if (it >= 0f) "+" else "") + formatKg(it) }
+    val deltaLabel = if (delta == null || since == null) null else stringResource(
+        R.string.me_weight_delta_since, (if (delta >= 0f) "+" else "−") + formatKg(abs(delta)), dayLabel(LocalDate.parse(since), "d MMM"),
+    )
     val title = stringResource(R.string.me_profile_body_weight)
     val sentence = stringResource(R.string.me_value_spoken, title, formatKg(weightKg), stringResource(R.string.me_unit_kg_spoken)) +
-        ", " + dateLabel + if (deltaLabel != null) ", " + stringResource(R.string.me_weight_delta_spoken, deltaLabel) else ""
+        ", " + dateLabel + if (deltaLabel != null) ", $deltaLabel" else ""
 
     KalosCard(onClick = onClick, modifier = Modifier.clearAndSetSemantics {
         contentDescription = sentence
@@ -203,13 +208,11 @@ private fun BodyWeightCard(weightKg: Float, date: String, delta: Float?, onClick
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 InstrumentLabel(title)
                 Text("${formatKg(weightKg)} $kg", style = KalosTheme.type.metric)
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(dateLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (deltaLabel != null) {
-                    Text("$deltaLabel $kg", style = KalosTheme.type.metricSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(deltaLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            Text(dateLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -219,7 +222,7 @@ private fun BodyWeightCard(weightKg: Float, date: String, delta: Float?, onClick
 private fun ProfileStat(label: String, value: String, unit: String, spokenUnit: String, modifier: Modifier = Modifier) {
     val sentence = stringResource(R.string.me_value_spoken, label, value, spokenUnit)
     Column(modifier.clearAndSetSemantics { contentDescription = sentence }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        InstrumentLabel(label)
+        InstrumentLabel(label, singleLine = true)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             FitText(value, style = KalosTheme.type.metricLarge, modifier = Modifier.weight(1f, fill = false))
             Text(unit, style = KalosTheme.type.metricSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 3.dp))

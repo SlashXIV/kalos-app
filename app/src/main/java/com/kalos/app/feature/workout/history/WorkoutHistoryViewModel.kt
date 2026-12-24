@@ -13,6 +13,6 @@ class WorkoutHistoryViewModel @Inject constructor(
     private val workoutRepository: WorkoutRepository,
 ) : ViewModel() {
 
-    val logs: StateFlow<List<WorkoutLog>> = workoutRepository.getLogs()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val logs: StateFlow<List<WorkoutLog>?> = workoutRepository.getLogs()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

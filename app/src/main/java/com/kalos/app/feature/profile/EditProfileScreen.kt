@@ -1,5 +1,7 @@
 package com.kalos.app.feature.profile
 
+import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.rememberGuardedBack
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,6 +38,8 @@ fun EditProfileScreen(
     viewModel: EditProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val back = rememberGuardedBack(viewModel.hasChanges(state)) { navController.popBackStack() }
+    if (state.saveFailed) SaveFailedDialog(onDismiss = viewModel::onSaveFailedShown)
     LaunchedEffect(state.savedSuccessfully) {
         if (state.savedSuccessfully) navController.popBackStack()
     }
@@ -70,7 +74,7 @@ fun EditProfileScreen(
                 title = stringResource(R.string.me_profile_nav_edit),
                 small = true,
                 navigation = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },

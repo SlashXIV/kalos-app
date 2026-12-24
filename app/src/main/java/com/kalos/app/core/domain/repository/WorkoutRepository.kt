@@ -15,9 +15,6 @@ interface WorkoutRepository {
     fun getLogsForDate(date: String): Flow<List<WorkoutLog>>
     fun getTrainedDates(): Flow<List<String>>
     suspend fun getLog(id: Long): WorkoutLog?
-    suspend fun startLog(log: WorkoutLog): Long
-    suspend fun finishLog(logId: Long, durationSecs: Long, totalVolume: Float)
-    suspend fun upsertSet(logId: Long, exerciseId: Long, set: WorkoutSet): Long
     suspend fun getMaxWeight(exerciseId: Long): Float?
     suspend fun getMaxWeightsForExercises(exerciseIds: List<Long>): Map<Long, Float?>
 

@@ -1,5 +1,7 @@
 package com.kalos.app.feature.nutrition.templates
 
+import com.kalos.app.core.ui.component.SaveFailedDialog
+import com.kalos.app.core.ui.component.rememberGuardedBack
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -34,6 +36,7 @@ import com.kalos.app.feature.nutrition.search.PICKED_FOOD_ID_KEY
 import com.kalos.app.navigation.Screen
 import kotlin.math.roundToInt
 import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.toDecimalInput
 import com.kalos.app.core.ui.util.unitRes
 
 @Composable
@@ -42,6 +45,8 @@ fun MealTemplateEditorScreen(
     viewModel: MealTemplateEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val back = rememberGuardedBack(viewModel.hasChanges(state)) { navController.popBackStack() }
+    if (state.saveFailed) SaveFailedDialog(onDismiss = viewModel::onSaveFailedShown)
 
     LaunchedEffect(state.saved) {
         if (state.saved) navController.popBackStack()
@@ -73,7 +78,7 @@ fun MealTemplateEditorScreen(
                     title = stringResource(if (state.isNew) R.string.food_template_new_title else R.string.food_template_edit_title),
                     small = true,
                     navigation = {
-                        IconButton(onClick = { navController.popBackStack() }) {
+                        IconButton(onClick = back) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
@@ -147,7 +152,7 @@ private fun ItemRow(
     onRemove: () -> Unit,
 ) {
     // Local text buffer so partial edits (empty, trailing separator) don't fight the model.
-    var text by remember(item.food.id) { mutableStateOf(item.amountG.roundToInt().toString()) }
+    var text by remember(item.food.id) { mutableStateOf(item.amountG.toDecimalInput()) }
     val kcal = formatGroupedInt(item.kcal.roundToInt())
     val spoken = stringResource(R.string.food_item_kcal_spoken, item.food.name, kcalSpoken(item.kcal.roundToInt()))
     val amountDesc = stringResource(R.string.food_item_amount_desc, item.food.name)
@@ -174,6 +179,7 @@ private fun ItemRow(
                 it.parseDecimal()?.let(onAmountChange)
             },
             suffix = { Text(stringResource(item.food.unitRes)) },
+            isError = text.parseDecimal() == null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.width(110.dp).semantics { contentDescription = amountDesc },
         )

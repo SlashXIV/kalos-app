@@ -2,6 +2,21 @@
 
 ---
 
+## v4.9.0 — 24 December 2026
+
+### Changed — montée de la stack
+
+- **Versions de référence de l'atelier** : Gradle 9.8.1, AGP 9.4.1 (Kotlin intégré), Kotlin 2.4.21, KSP 2.3.12, Compose BOM 2026.09.00, Room 2.8.5, Hilt 2.60.1, Navigation 2.10.2, Lifecycle 2.11.0, WorkManager 2.12.0, CameraX 1.7.0, zxing-cpp 3.2.2.
+- **Android 17** : compilation et cible SDK 37 ; Android 8 reste le minimum.
+- L'APK passe de 9,9 à 7,1 Mo. Schéma de base et migrations inchangés.
+- Textes lus par `LocalResources` : ils suivent un changement de configuration en cours de route.
+
+### Fixed — dialogues
+
+- La carte se centre elle-même dans la place disponible : avec la nouvelle version de Compose, Android la décalait de la hauteur de la barre d'état.
+
+---
+
 ## v4.8.1 — 24 December 2026
 
 ### Fixed — décompte du repos

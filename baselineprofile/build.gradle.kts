@@ -1,18 +1,17 @@
 // Génération du baseline profile et mesure du démarrage de :app.
 plugins {
     alias(libs.plugins.android.test)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.baselineprofile)
 }
 
 android {
     namespace = "com.kalos.app.baselineprofile"
-    compileSdk = 35
+    compileSdk = 37
     targetProjectPath = ":app"
 
     defaultConfig {
         minSdk = 28
-        targetSdk = 35
+        targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Mesure sur émulateur acceptée : seul l'écart sans / avec profil y compte (la vraie se fait sur téléphone).
         testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
@@ -22,7 +21,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 }
 
 baselineProfile {

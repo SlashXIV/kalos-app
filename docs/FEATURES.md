@@ -1,6 +1,6 @@
 # Features
 
-> Version: 4.8.0
+> Version: 4.9.0
 
 Statuses: **Done** · **Partial** · **Planned**
 

@@ -24,7 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
@@ -39,7 +39,7 @@ import com.kalos.app.core.ui.motion.rememberHaptics
 import com.kalos.app.feature.workout.CompletedSetLine
 import com.kalos.app.feature.workout.ExerciseSetsScale
 import com.kalos.app.feature.workout.SessionStats
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +56,7 @@ fun WorkoutSummaryScreen(
     val log = state.log
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(logId) { viewModel.loadLog(logId) }
-    val context = LocalContext.current
+    val resources = LocalResources.current
     // Moment « séance terminée » : joué une fois, à l'ouverture du récapitulatif (pas après rotation).
     var played by rememberSaveable { mutableStateOf(false) }
     val animate = remember { !played }
@@ -68,7 +68,7 @@ fun WorkoutSummaryScreen(
     }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { res ->
-            snackbarHostState.showSnackbar(context.getString(res))
+            snackbarHostState.showSnackbar(resources.getString(res))
             viewModel.onErrorShown()
         }
     }

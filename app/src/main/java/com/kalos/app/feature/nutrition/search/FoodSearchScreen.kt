@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
@@ -52,7 +52,7 @@ import com.kalos.app.core.ui.util.unitRes
 import com.kalos.app.feature.nutrition.scan.SCANNED_BARCODE_KEY
 import com.kalos.app.navigation.Screen
 import kotlin.math.roundToInt
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 
 /** savedStateHandle key: id of the food picked in pick mode, read by the caller. */
 const val PICKED_FOOD_ID_KEY = "picked_food_id"
@@ -88,10 +88,10 @@ fun FoodSearchScreen(
             navController.popBackStack()
         }
     }
-    val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { res ->
-            snackbarHostState.showSnackbar(context.getString(res))
+            snackbarHostState.showSnackbar(resources.getString(res))
             viewModel.onErrorShown()
         }
     }

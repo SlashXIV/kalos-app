@@ -67,14 +67,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
@@ -99,14 +99,14 @@ fun WorkoutScreen(
     var showActivityDialog by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     if (showActivityDialog) {
         LogActivityDialog(
             onDismiss = { showActivityDialog = false },
             onSaved = {
                 showActivityDialog = false
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.training_activity_saved)) }
+                scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.training_activity_saved)) }
             },
         )
     }

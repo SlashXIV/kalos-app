@@ -27,14 +27,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
@@ -71,7 +71,7 @@ fun WorkoutHistoryTabContent(
     val clipboardManager = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     Box(Modifier.fillMaxSize()) {
         WorkoutHistoryContent(
@@ -80,7 +80,7 @@ fun WorkoutHistoryTabContent(
             bottomPadding = bottomPadding,
             onCopyClick = if (logs.isNotEmpty()) ({
                 clipboardManager.setText(AnnotatedString(buildWorkoutClipboard(logs)))
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.training_copied)) }
+                scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.training_copied)) }
             }) else null,
         )
         SnackbarHost(

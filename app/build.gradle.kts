@@ -3,7 +3,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
@@ -23,7 +22,7 @@ val hasReleaseKeystore = keystorePropertiesFile.exists()
 
 // Une seule version à changer. Formule × 1000 gardée jusqu'à la 5.0.0 : celle de l'atelier (× 100)
 // donnerait un code inférieur à 44000, refusé par Android comme un retour en arrière.
-val appVersion = "4.8.0"
+val appVersion = "4.8.1"
 val appVersionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 1_000 + patch }
 
 ksp {
@@ -34,7 +33,7 @@ ksp {
 
 android {
     namespace = "com.kalos.app"
-    compileSdk = 35
+    compileSdk = 37
 
     // Exported Room schemas feed MigrationTestHelper in instrumented tests.
     sourceSets {
@@ -44,7 +43,7 @@ android {
     defaultConfig {
         applicationId = "com.kalos.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -90,8 +89,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions { jvmTarget = "17" }
 
     buildFeatures {
         compose = true

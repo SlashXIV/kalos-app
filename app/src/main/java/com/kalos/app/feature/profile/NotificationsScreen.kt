@@ -35,7 +35,7 @@ import com.kalos.app.core.ui.component.rememberNotificationAccess
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.navigation.Screen
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 

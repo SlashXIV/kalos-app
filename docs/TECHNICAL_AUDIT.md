@@ -207,7 +207,7 @@ Verdicts : conforme, écart assumé, à aligner, pas rentable.
 | §1 Aucun service Google | zxing-cpp depuis la v4.8.0 (A59) | conforme | promesse tenue, APK de 25,2 à 9,9 Mo | moyen, qualité de lecture |
 | §1 Hors ligne, requête désactivable | OpenFoodFacts sans réglage (A61), sauvegarde système (A60) | à aligner | données chez moi | petit |
 | §1 Couleurs fixes, secrets hors dépôt | `Theme.kt`, `.gitignore` | conforme | – | – |
-| §2 Versions de référence | Gradle 8.9, AGP 8.6.1, Kotlin 2.0.21, SDK 35 | à aligner, session à part | sécurité, zxing-cpp 3.x | gros, élevé |
+| §2 Versions de référence | Gradle 9.8.1, AGP 9.4.1, Kotlin 2.4.21, SDK 37 depuis la v4.9.0 | conforme | – | – |
 | §2 Modules, build-logic | un module | écart assumé (journal des décisions) | – | – |
 | §2 Suffixe `.debug` | absent (A62) | à aligner | plus d'accident sur la vraie app | petit |
 | §2 R8 | actif depuis 4.1.0 | conforme | – | – |

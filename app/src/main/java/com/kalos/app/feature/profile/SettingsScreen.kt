@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.Role
 import com.kalos.app.R
 import com.kalos.app.core.domain.model.DietaryFilter
@@ -28,7 +29,7 @@ import com.kalos.app.core.ui.theme.Palettes
 import com.kalos.app.navigation.Screen
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.compose.ui.res.stringResource
@@ -47,7 +48,7 @@ fun SettingsScreen(
     val importState by importViewModel.state.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     val createDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -59,16 +60,16 @@ fun SettingsScreen(
 
     LaunchedEffect(exportState) {
         when (val s = exportState) {
-            is ExportState.Success -> { snackbarHostState.showSnackbar(context.getString(R.string.me_settings_export_ok)); exportViewModel.resetState() }
-            is ExportState.Error -> { snackbarHostState.showSnackbar(context.getString(R.string.me_settings_export_error, s.message)); exportViewModel.resetState() }
+            is ExportState.Success -> { snackbarHostState.showSnackbar(resources.getString(R.string.me_settings_export_ok)); exportViewModel.resetState() }
+            is ExportState.Error -> { snackbarHostState.showSnackbar(resources.getString(R.string.me_settings_export_error, s.message)); exportViewModel.resetState() }
             else -> {}
         }
     }
 
     LaunchedEffect(importState) {
         when (val s = importState) {
-            is ImportState.Success -> { snackbarHostState.showSnackbar(context.getString(R.string.me_settings_import_ok)); importViewModel.resetState() }
-            is ImportState.Error -> { snackbarHostState.showSnackbar(context.getString(R.string.me_settings_import_error, s.message)); importViewModel.resetState() }
+            is ImportState.Success -> { snackbarHostState.showSnackbar(resources.getString(R.string.me_settings_import_ok)); importViewModel.resetState() }
+            is ImportState.Error -> { snackbarHostState.showSnackbar(resources.getString(R.string.me_settings_import_error, s.message)); importViewModel.resetState() }
             else -> {}
         }
     }

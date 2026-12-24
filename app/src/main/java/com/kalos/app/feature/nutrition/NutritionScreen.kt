@@ -81,7 +81,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -92,7 +92,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.compose.material3.SnackbarDuration
@@ -121,7 +121,7 @@ fun NutritionScreen(
     val templates by viewModel.mealTemplates.collectAsStateWithLifecycle()
     val needsProfile by viewModel.needsProfile.collectAsStateWithLifecycle()
 
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
@@ -134,8 +134,8 @@ fun NutritionScreen(
             // Une seule ligne à la fois : la suivante remplace la précédente au lieu d'attendre son tour.
             snackbarHostState.currentSnackbarData?.dismiss()
             val answer = snackbarHostState.showSnackbar(
-                message = context.getString(R.string.meal_item_removed, item.food.name, item.amountG.roundToInt(), context.getString(item.food.unitRes)),
-                actionLabel = context.getString(R.string.action_cancel),
+                message = resources.getString(R.string.meal_item_removed, item.food.name, item.amountG.roundToInt(), resources.getString(item.food.unitRes)),
+                actionLabel = resources.getString(R.string.action_cancel),
                 duration = SnackbarDuration.Long,
             )
             if (answer == SnackbarResult.ActionPerformed) viewModel.restoreItem(item)
@@ -171,7 +171,7 @@ fun NutritionScreen(
                             modifier = Modifier.clickable {
                                 viewModel.applyTemplate(mealType, t.id)
                                 applyForMeal = null
-                                snack(context.getString(R.string.favorite_added, t.name))
+                                snack(resources.getString(R.string.favorite_added, t.name))
                             },
                         )
                     }
@@ -188,7 +188,7 @@ fun NutritionScreen(
             confirm = DialogAction(stringResource(R.string.action_save), enabled = name.isNotBlank()) {
                 viewModel.saveMealAsFavorite(mealType, name)
                 saveForMeal = null
-                snack(context.getString(R.string.favorite_saved))
+                snack(resources.getString(R.string.favorite_saved))
             },
         ) {
             OutlinedTextField(
@@ -259,7 +259,7 @@ fun NutritionScreen(
                             onClick = {
                                 menuExpanded = false
                                 clipboardManager.setText(AnnotatedString(buildDailySummary(state)))
-                                snack(context.getString(R.string.summary_copied))
+                                snack(resources.getString(R.string.summary_copied))
                             },
                         )
                         DropdownMenuItem(

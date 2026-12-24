@@ -55,7 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
@@ -87,6 +87,7 @@ import com.kalos.app.feature.workout.formatClock
 import com.kalos.app.navigation.Screen
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.animation.core.Animatable
@@ -116,6 +117,7 @@ fun ActiveWorkoutScreen(
     LaunchedEffect(templateId) { viewModel.loadTemplate(templateId) }
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     // Annonces TalkBack du moment « série et repos » : au début et à la fin, rien entre les deux.
@@ -129,7 +131,7 @@ fun ActiveWorkoutScreen(
     var notificationsAsked by rememberSaveable { mutableStateOf(false) }
     val onSetValidated: (Int, Int) -> Unit = { setNumber, restSecs ->
         haptics.tick()
-        announce(context.getString(R.string.moment_set_validated, setNumber, restSecs))
+        announce(resources.getString(R.string.moment_set_validated, setNumber, restSecs))
         // Demandée au premier repos, une fois par séance : c'est là qu'elle sert, téléphone en poche.
         if (!notificationsAsked) { notificationsAsked = true; notifications.request() }
     }
@@ -146,7 +148,7 @@ fun ActiveWorkoutScreen(
 
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { res ->
-            snackbarHostState.showSnackbar(context.getString(res))
+            snackbarHostState.showSnackbar(resources.getString(res))
             viewModel.onErrorShown()
         }
     }
@@ -215,7 +217,7 @@ fun ActiveWorkoutScreen(
                 completions = state.restCompletions,
                 next = if (nextSet >= 0) stringResource(R.string.training_set_number, nextSet + 1) else null,
                 onSkip = viewModel::skipRest,
-                onEnded = { haptics.confirm(); announce(context.getString(R.string.moment_rest_done)) },
+                onEnded = { haptics.confirm(); announce(resources.getString(R.string.moment_rest_done)) },
             )
         }
     }

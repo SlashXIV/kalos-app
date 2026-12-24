@@ -1,6 +1,6 @@
 # Roadmap
 
-> Last updated: v4.8.0 — 24 December 2026
+> Last updated: v4.9.0 — 24 December 2026
 >
 > The June 2026 UX review cycle (18 findings, 3 waves: v3.10.1 / v3.11.0 / v3.12.0) is fully closed. No pending UX backlog.
 
@@ -22,7 +22,7 @@ Priorities are based on user impact relative to implementation effort. The list 
 | 6. Alignement sur l'atelier | v4.5.0, v4.8.0 | zxing-cpp à la place de ML Kit (A59, v4.8.0), sauvegarde système (A60), réglage OpenFoodFacts (A61), suffixe `.debug` (A62), une seule variable de version, docs justes (A76) | Done | Medium | moyen |
 | 7. Material qui se voit | v4.6.0 | Ondulation et dialogues maison (`PressIndication`, `KalosDialog`), filet des menus. Restent de Material, habillés : calendrier de choix de date, feuilles, interrupteurs, champs, curseurs | Done | Low | moyen |
 | 8. Animations | v4.7.0 | M1 curseur qui coulisse, M2 jour suivant, M4 remise à zéro, d'après la planche validée le 24/12/2026. M3 (ligne imprimée) et M5 (mesure agrandie) non retenues pour l'instant | Done | Low | moyen |
-| 9. Montée de la stack | à part | Gradle, AGP, Kotlin, SDK 37, puis zxing-cpp 3.x. Seule dans son lot, dans une autre session | Planned | Medium | gros |
+| 9. Montée de la stack | v4.9.0 | Gradle 9.8.1, AGP 9.4.1, Kotlin 2.4.21, SDK 37, zxing-cpp 3.2.2. Reste en déprécié, sans effet : presse-papiers et onglets d'exercices de Compose, `hilt-navigation-compose`, options de repli de Room | Done | Medium | gros |
 
 **Arbitrages du 24 December 2026**
 

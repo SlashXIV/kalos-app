@@ -45,7 +45,7 @@ téléphone les emporte.
 
 ## Construire
 
-Il faut le SDK Android 35 et un JDK 17 (celui d'Android Studio convient).
+Il faut le SDK Android 37 et un JDK 17 ou plus récent (celui d'Android Studio convient).
 
 ```bash
 ./gradlew.bat testDebugUnitTest lintDebug assembleDebug

@@ -40,12 +40,6 @@
 
         <receiver android:name=".core.notification.RestEndReceiver" android:exported="false" />
 
-        <!-- ML Kit lit les codes-barres sur le téléphone, mais embarque un envoi de statistiques à
-             Google. Sans ces composants, il n'a plus de destinataire et n'envoie rien. -->
-        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" />
-        <service android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" tools:node="remove" />
-        <receiver android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver" tools:node="remove" />
-
     </application>
 
 </manifest>

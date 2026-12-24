@@ -11,10 +11,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
@@ -34,17 +34,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
 import com.kalos.app.R
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosIconButton
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.theme.KalosShape
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -201,12 +199,20 @@ private fun Viewfinder(modifier: Modifier = Modifier) {
     }
 }
 
+/** Assez fin pour un code tenu à bout de bras ; l'image par défaut (640 × 480) demande de s'approcher. */
+private val ANALYSIS_RESOLUTION = ResolutionSelector.Builder()
+    .setResolutionStrategy(ResolutionStrategy(android.util.Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+    .build()
+
 @Composable
 private fun CameraPreview(
     onDecoded: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    // La lecture prend quelques dizaines de millisecondes par image : jamais sur le fil de l'interface.
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    DisposableEffect(Unit) { onDispose { analysisExecutor.shutdown() } }
 
     AndroidView(
         modifier = modifier,
@@ -215,6 +221,7 @@ private fun CameraPreview(
                 scaleType = PreviewView.ScaleType.FILL_CENTER
             }
             val executor = ContextCompat.getMainExecutor(ctx)
+            val reader = PackageCodeReader()
             val providerFuture = ProcessCameraProvider.getInstance(ctx)
             providerFuture.addListener({
                 val provider = providerFuture.get()
@@ -222,9 +229,16 @@ private fun CameraPreview(
                     it.setSurfaceProvider(previewView.surfaceProvider)
                 }
                 val analysis = ImageAnalysis.Builder()
+                    .setResolutionSelector(ANALYSIS_RESOLUTION)
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
-                    .also { it.setAnalyzer(executor, BarcodeAnalyzer(onDecoded)) }
+                    .also {
+                        it.setAnalyzer(analysisExecutor) { image ->
+                            val code = image.use(reader::read) ?: return@setAnalyzer
+                            // Écran quitté pendant la lecture : rien à rendre, et surtout rien à fermer.
+                            executor.execute { if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) onDecoded(code) }
+                        }
+                    }
                 try {
                     provider.unbindAll()
                     provider.bindToLifecycle(
@@ -241,42 +255,4 @@ private fun CameraPreview(
             previewView
         },
     )
-}
-
-/** ML Kit barcode analyzer restricted to retail formats. Fires [onBarcode] once. */
-private class BarcodeAnalyzer(private val onBarcode: (String) -> Unit) : ImageAnalysis.Analyzer {
-    private val scanner = BarcodeScanning.getClient(
-        BarcodeScannerOptions.Builder()
-            .setBarcodeFormats(
-                Barcode.FORMAT_EAN_13,
-                Barcode.FORMAT_EAN_8,
-                Barcode.FORMAT_UPC_A,
-                Barcode.FORMAT_UPC_E,
-            )
-            .build()
-    )
-    private var handled = false
-
-    @androidx.annotation.OptIn(ExperimentalGetImage::class)
-    override fun analyze(imageProxy: ImageProxy) {
-        if (handled) {
-            imageProxy.close()
-            return
-        }
-        val mediaImage = imageProxy.image
-        if (mediaImage == null) {
-            imageProxy.close()
-            return
-        }
-        val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-        scanner.process(image)
-            .addOnSuccessListener { barcodes ->
-                val raw = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
-                if (raw != null && !handled) {
-                    handled = true
-                    onBarcode(raw)
-                }
-            }
-            .addOnCompleteListener { imageProxy.close() }
-    }
 }

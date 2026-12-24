@@ -90,7 +90,7 @@ publiée. La version se change à un seul endroit, `appVersion` dans `app/build.
 | Injection | Hilt |
 | Base de données | Room |
 | Tâches et rappels | WorkManager |
-| Caméra et codes-barres | CameraX, ML Kit (lecture sur le téléphone, envoi de statistiques retiré) |
+| Caméra et codes-barres | CameraX, zxing-cpp (lecture sur le téléphone, aucun composant Google) |
 | JSON | kotlinx.serialization |
 
 Polices embarquées : Big Shoulders Display, Hanken Grotesk, Martian Mono (licence OFL, dans

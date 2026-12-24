@@ -2,6 +2,18 @@
 
 ---
 
+## v4.8.0 — 24 December 2026
+
+### Changed — lecteur de codes-barres
+
+- **ML Kit remplacé par zxing-cpp** (Apache 2.0) : l'app n'embarque plus aucun composant Google.
+- **Codes penchés** : chaque image de la caméra est regardée droite, puis inclinée. Un paquet présenté de travers se lit aussi.
+- Un code n'est accepté que lu deux fois à l'identique : une image trompeuse n'ouvre plus la fiche d'un autre produit.
+- L'image analysée est deux fois plus fine : un code se lit de plus loin.
+- **L'APK passe de 25 à 10 Mo.**
+
+---
+
 ## v4.7.0 — 24 December 2026
 
 ### Added — trois mouvements

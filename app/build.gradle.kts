@@ -152,13 +152,12 @@ dependencies {
     // Coroutines
     implementation(libs.coroutines.android)
 
-    // CameraX + ML Kit : codes-barres. Le modèle est embarqué, la lecture se fait sur le téléphone ;
-    // l'envoi de statistiques qu'il apporte est retiré dans le manifeste.
+    // CameraX + zxing-cpp : codes-barres, lus sur le téléphone.
     implementation(libs.camera.core)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
-    implementation(libs.mlkit.barcode)
+    implementation(libs.zxing.cpp)
 
     // Serialization
     implementation(libs.kotlinx.serialization.json)

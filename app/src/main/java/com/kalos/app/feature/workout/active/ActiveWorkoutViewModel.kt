@@ -9,7 +9,7 @@ import com.kalos.app.core.data.WorkoutDraft
 import com.kalos.app.core.domain.model.*
 import com.kalos.app.core.domain.repository.WorkoutRepository
 import com.kalos.app.core.ui.util.parseDurationToSecs
-import com.kalos.app.core.ui.util.parseWeightInput
+import com.kalos.app.core.ui.util.parseAmountInput
 import com.kalos.app.core.ui.util.toDecimalInput
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -30,7 +30,7 @@ data class SetInput(
     val isCompleted: Boolean = false,
 ) {
     /** Faux pour « 82,,5 » : une telle charge ne doit être ni validée ni enregistrée à 0. */
-    val isReadable: Boolean get() = weight.parseWeightInput() != null
+    val isReadable: Boolean get() = weight.parseAmountInput() != null
 }
 
 data class ExerciseProgress(
@@ -62,7 +62,7 @@ private fun SetInput.toWorkoutSet(number: Int, mode: ExerciseTrackingMode) = Wor
     id = 0, logExerciseId = 0,  // logExerciseId assigned inside the transaction
     setNumber = number,
     reps = if (mode == ExerciseTrackingMode.REPS_WEIGHT) reps.toIntOrNull() ?: 0 else 0,
-    weightKg = if (mode == ExerciseTrackingMode.DURATION) 0f else weight.parseWeightInput() ?: 0f,
+    weightKg = if (mode == ExerciseTrackingMode.DURATION) 0f else weight.parseAmountInput() ?: 0f,
     durationSecs = if (mode == ExerciseTrackingMode.REPS_WEIGHT) 0 else parseDurationToSecs(duration) ?: 0,
     isCompleted = isCompleted,
 )

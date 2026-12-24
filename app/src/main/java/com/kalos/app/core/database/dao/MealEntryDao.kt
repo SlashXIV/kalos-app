@@ -48,7 +48,7 @@ interface MealEntryDao {
                SUM(mei.carbsG) as totalCarbs,
                SUM(mei.fatG) as totalFat
         FROM meal_entry me
-        LEFT JOIN meal_entry_item mei ON me.id = mei.mealEntryId
+        JOIN meal_entry_item mei ON me.id = mei.mealEntryId
         WHERE me.date BETWEEN :startDate AND :endDate
         GROUP BY me.date
     """)
@@ -58,11 +58,12 @@ interface MealEntryDao {
     @Query("SELECT DISTINCT date FROM meal_entry ORDER BY date DESC LIMIT 60")
     fun getLoggedDates(): Flow<List<String>>
 
+    // Versions before 4.4.3 could store a meal without a date: skipped here, dropped on import.
     // Earliest logged date — lets the history know whether older data exists beyond the window.
-    @Query("SELECT MIN(date) FROM meal_entry")
+    @Query("SELECT MIN(date) FROM meal_entry WHERE date != ''")
     suspend fun getEarliestDate(): String?
 
-    @Query("SELECT MAX(date) FROM meal_entry")
+    @Query("SELECT MAX(date) FROM meal_entry WHERE date != ''")
     suspend fun getLatestDate(): String?
 }
 

@@ -155,12 +155,32 @@ open class FakeMeals(val days: List<DailyTotals> = emptyList()) : MealRepository
     override suspend fun getOrCreateMealEntry(date: String, mealType: MealType): Long { entryDates += date; return entryDates.size.toLong() }
     override suspend fun addItemToMeal(mealEntryId: Long, item: MealItem) { added += item }
     override suspend fun removeItem(itemId: Long) = Unit
-    override suspend fun removeItems(itemIds: List<Long>) = Unit
+    override suspend fun restoreItem(item: MealItem) = Unit
     override fun getDailySummaries(startDate: String, endDate: String): Flow<List<DailyTotals>> =
         flowOf(days.filter { it.date in startDate..endDate })
     override fun getLoggedDates(): Flow<List<String>> = flowOf(days.map { it.date })
     override suspend fun getEarliestMealDate() = days.minOfOrNull { it.date }
     override suspend fun getLatestMealDate() = days.maxOfOrNull { it.date }
+}
+
+open class FakeFoods(private vararg val foods: Food) : FoodRepository {
+    val saved = mutableListOf<Food>()
+    override fun search(query: String, category: String, onlyCustom: Boolean): Flow<List<Food>> =
+        flowOf(foods.filter { query.lowercase() in it.name.lowercase() })
+    override fun getDistinctCategories(): Flow<List<String>> = flowOf(emptyList())
+    override fun getFavorites(): Flow<List<Food>> = flowOf(emptyList())
+    override fun getRecent(): Flow<List<Food>> = flowOf(emptyList())
+    override fun getAll(): Flow<List<Food>> = flowOf(foods.toList())
+    override fun getCustomFoods(): Flow<List<Food>> = flowOf(foods.toList())
+    override suspend fun getById(id: Long) = foods.find { it.id == id }
+    override suspend fun save(food: Food): Long { saved += food; return 1 }
+    override suspend fun delete(food: Food) = Unit
+    override suspend fun archiveOrDelete(id: Long) = Unit
+    override suspend fun findDuplicate(name: String): Food? = null
+    override suspend fun findByBarcode(barcode: String) = foods.find { it.barcode == barcode }
+    override suspend fun setFavorite(id: Long, isFavorite: Boolean) = Unit
+    override suspend fun markUsed(id: Long) = Unit
+    override suspend fun count() = foods.size
 }
 
 class FakeMealTemplates : MealTemplateRepository {
@@ -178,6 +198,12 @@ class FakeWater(goal: Int = 2000) : WaterRepository {
     override suspend fun addWater(amountMl: Int, date: String) = Unit
     override fun setGoalMl(goalMl: Int) { goal.value = goalMl }
 }
+
+fun food(name: String, category: String = "Divers", kcal: Float = 100f, serving: Float = 100f, unit: String = "g",
+         tags: List<String> = emptyList(), barcode: String? = null, id: Long = 1) = Food(
+    id = id, name = name, category = category, kcalPer100g = kcal, proteinPer100g = 0f, carbsPer100g = 0f, fatPer100g = 0f,
+    defaultServingG = serving, servingUnit = unit, tags = tags, barcode = barcode,
+)
 
 fun template(id: Long, vararg exercises: Exercise, reps: Int = 8, weight: Float = 60f) = WorkoutTemplate(
     id = id, name = "Séance $id",

@@ -9,7 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.parseAmountInput
 import com.kalos.app.core.ui.util.toDecimalInput
 import com.kalos.app.R
 import androidx.annotation.StringRes
@@ -39,8 +39,18 @@ data class CustomFoodState(
     val savedSuccessfully: Boolean = false,
     val deletedSuccessfully: Boolean = false,
     val duplicateFood: Food? = null,
+    /** Vrai après un enregistrement refusé : les champs vides obligatoires se signalent aussi. */
+    val showMissing: Boolean = false,
     @StringRes val errorMessage: Int? = null,
-)
+) {
+    val isNameMissing: Boolean get() = name.isBlank()
+    val isKcalMissing: Boolean get() = kcal.isBlank() || kcal.parseAmountInput() == null
+    val isValid: Boolean get() = !isNameMissing && !isKcalMissing &&
+        listOf(protein, carbs, fat, fiber, serving).all { it.parseAmountInput() != null }
+}
+
+/** Valeur d'un produit scanné : 0 veut dire « inconnue » autant que « zéro », le champ reste à remplir. */
+private fun Float.orBlank(): String = if (this > 0f) toDecimalInput() else ""
 
 @HiltViewModel
 class CustomFoodViewModel @Inject constructor(
@@ -93,11 +103,11 @@ class CustomFoodViewModel @Inject constructor(
                     barcode = barcode,
                     name = resolved.name,
                     brand = resolved.brand,
-                    kcal = resolved.kcalPer100g.toDecimalInput(),
-                    protein = resolved.proteinPer100g.toDecimalInput(),
-                    carbs = resolved.carbsPer100g.toDecimalInput(),
-                    fat = resolved.fatPer100g.toDecimalInput(),
-                    fiber = resolved.fiberPer100g.toDecimalInput(),
+                    kcal = resolved.kcalPer100g.orBlank(),
+                    protein = resolved.proteinPer100g.orBlank(),
+                    carbs = resolved.carbsPer100g.orBlank(),
+                    fat = resolved.fatPer100g.orBlank(),
+                    fiber = resolved.fiberPer100g.orBlank(),
                     serving = resolved.defaultServingG.toDecimalInput(),
                 )
                 else -> s.copy(barcode = barcode)
@@ -122,14 +132,12 @@ class CustomFoodViewModel @Inject constructor(
         it.copy(isVegan = v, isVegetarian = if (v) true else it.isVegetarian)
     }
 
-    val isValid: Boolean get() = with(_state.value) {
-        name.isNotBlank() && kcal.parseDecimal() != null &&
-                protein.parseDecimal() != null && carbs.parseDecimal() != null &&
-                fat.parseDecimal() != null
-    }
-
     fun save() {
         val s = _state.value
+        if (!s.isValid) {
+            _state.update { it.copy(showMissing = true, errorMessage = R.string.error_food_incomplete) }
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
             // Duplicate check on create only
@@ -184,12 +192,12 @@ class CustomFoodViewModel @Inject constructor(
                 Food(
                     id = s.editingFoodId,
                     name = s.name.trim(), brand = s.brand.trim(), category = s.category,
-                    kcalPer100g = s.kcal.parseDecimal() ?: 0f,
-                    proteinPer100g = s.protein.parseDecimal() ?: 0f,
-                    carbsPer100g = s.carbs.parseDecimal() ?: 0f,
-                    fatPer100g = s.fat.parseDecimal() ?: 0f,
-                    fiberPer100g = s.fiber.parseDecimal() ?: 0f,
-                    defaultServingG = s.serving.parseDecimal() ?: 100f,
+                    kcalPer100g = s.kcal.parseAmountInput() ?: 0f,
+                    proteinPer100g = s.protein.parseAmountInput() ?: 0f,
+                    carbsPer100g = s.carbs.parseAmountInput() ?: 0f,
+                    fatPer100g = s.fat.parseAmountInput() ?: 0f,
+                    fiberPer100g = s.fiber.parseAmountInput() ?: 0f,
+                    defaultServingG = s.serving.parseAmountInput()?.takeIf { it > 0f } ?: 100f,
                     servingUnit = s.unit,
                     isCustom = true,
                     isFavorite = s.isFavorite,

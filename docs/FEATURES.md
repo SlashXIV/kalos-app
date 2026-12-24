@@ -1,6 +1,6 @@
 # Features
 
-> Version: 4.4.2
+> Version: 4.4.3
 
 Statuses: **Done** · **Partial** · **Planned**
 
@@ -35,7 +35,7 @@ Statuses: **Done** · **Partial** · **Planned**
 | Today's planned workout | Done | Session of the active program for today's weekday, with Start / done state (v4.0.0) |
 | 4 meal sections (Breakfast / Lunch / Dinner / Snacks) | Done | Shown as weighing tickets (v4.0.0) |
 | Add food to a meal | Done | |
-| Delete food from a meal | Done | |
+| Delete food from a meal | Done | One portion at a time, with « Annuler » for a few seconds (v4.4.3) |
 | Duplicate food consolidation (grouped display) | Done | |
 | Save a meal as a favourite (meal template) | Done | Menu (⋮) of a filled meal; duplicate foods merged (v3.16.0) |
 | Apply a favourite meal in one tap | Done | Menu (⋮) → picker; items appended, never replaced (v3.16.0) |
@@ -53,9 +53,9 @@ Statuses: **Done** · **Partial** · **Planned**
 | Text search with debounce (300 ms) | Done | Food search only |
 | Recent foods (shown when query is empty) | Done | |
 | Favorite foods (shown when query is empty) | Done | |
-| Food detail sheet | Done | Portion / grams mode toggle |
+| Food detail sheet | Done | Amount in g, or ml for liquids (1 ml = 1 g); buttons stay visible with the keyboard open and at 200 % (v4.4.3) |
 | "After adding" projected daily totals | Done | Color-coded: normal / warning / over target |
-| Dietary filter applied to results | Done | Re-applied to search results in v4.1.0 (pork and alcohol by name or tag, vegetarian and vegan by category unless tagged) |
+| Dietary filter applied to results | Done | Re-applied to search results in v4.1.0 (pork and alcohol by name or tag, vegetarian and vegan by category and name); whole catalog covered by tests, custom foods need their tag for vegetarian / vegan, recents included (v4.4.3) |
 | Category filter chips | Done | Single-select, loaded from DB, combinable with text |
 | Custom food filter | Done | "Perso" toggle chip |
 | Create custom food from search screen | Done | |
@@ -178,8 +178,8 @@ Statuses: **Done** · **Partial** · **Planned**
 |---|---|---|
 | Profile display (weight, height, goal, TDEE) | Done | |
 | Nutrition goals display | Done | |
-| Edit full profile | Done | Auto-recalculates macros on activity or goal change |
-| Edit goals (manual or auto-calculated) | Done | Detailed breakdown before saving |
+| Edit full profile | Done | Plausible values required; recalculates calculated goals, asks before replacing manual ones (v4.4.3) |
+| Edit goals (manual or auto-calculated) | Done | Detailed breakdown before saving; warning when macros exceed the calorie target (v4.4.3) |
 | Body weight log and trend chart | Done | Entry dialog, 30-day line chart, recent history list |
 | Body weight card | Done | Last weight, date, delta vs previous; tappable → Suivi du poids; hidden if no entry |
 | Reference weight clarification + one-tap resync | Done | Caption under TDEE; "Utiliser ma dernière pesée" when drift ≥ 1 kg; custom goals never overwritten (v3.11.0) |

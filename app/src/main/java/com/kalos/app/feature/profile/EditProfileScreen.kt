@@ -40,6 +40,22 @@ fun EditProfileScreen(
         if (state.savedSuccessfully) navController.popBackStack()
     }
 
+    if (state.askRecalculate) {
+        AlertDialog(
+            onDismissRequest = viewModel::onDismissRecalculate,
+            title = { Text(stringResource(R.string.me_edit_recalculate_title)) },
+            text = { Text(stringResource(R.string.me_edit_recalculate_body)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.onRecalculateAnswer(false) }) { Text(stringResource(R.string.me_edit_recalculate_keep)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onRecalculateAnswer(true) }) {
+                    Text(stringResource(R.string.me_edit_recalculate_replace), color = MaterialTheme.colorScheme.error)
+                }
+            },
+        )
+    }
+
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(
             modifier = Modifier
@@ -59,7 +75,7 @@ fun EditProfileScreen(
                     }
                 },
             ) {
-                IconButton(onClick = viewModel::save, enabled = !state.isSaving) {
+                IconButton(onClick = viewModel::save, enabled = !state.isSaving && state.isValid) {
                     Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_save))
                 }
             }
@@ -70,12 +86,12 @@ fun EditProfileScreen(
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProfileNumField(stringResource(R.string.me_edit_age), state.age, viewModel::onAgeChange, Modifier.weight(1f))
-                ProfileNumField(stringResource(R.string.me_edit_height), state.heightCm, viewModel::onHeightChange, Modifier.weight(1f))
+                ProfileNumField(stringResource(R.string.me_edit_age), state.age, viewModel::onAgeChange, Modifier.weight(1f), state.isAgeValid, EditProfileState.AGE_RANGE)
+                ProfileNumField(stringResource(R.string.me_edit_height), state.heightCm, viewModel::onHeightChange, Modifier.weight(1f), state.isHeightValid, EditProfileState.HEIGHT_RANGE)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProfileNumField(stringResource(R.string.me_weight_field), state.weightKg, viewModel::onWeightChange, Modifier.weight(1f))
-                ProfileNumField(stringResource(R.string.me_edit_target_weight), state.targetWeightKg, viewModel::onTargetWeightChange, Modifier.weight(1f))
+                ProfileNumField(stringResource(R.string.me_weight_field), state.weightKg, viewModel::onWeightChange, Modifier.weight(1f), state.isWeightValid, EditProfileState.WEIGHT_RANGE)
+                ProfileNumField(stringResource(R.string.me_edit_target_weight), state.targetWeightKg, viewModel::onTargetWeightChange, Modifier.weight(1f), state.isTargetWeightValid, EditProfileState.WEIGHT_RANGE)
             }
 
             SectionLabel(stringResource(R.string.me_edit_sex), Modifier.padding(top = 8.dp))
@@ -145,11 +161,15 @@ private fun ProfileNumField(
     label: String,
     value: String,
     onChange: (String) -> Unit,
-    modifier: Modifier = Modifier.fillMaxWidth(),
+    modifier: Modifier,
+    isValid: Boolean,
+    range: IntRange,
 ) {
     KalosNumberField(
         value = value, onValueChange = onChange, label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        isError = !isValid,
+        supportingText = if (isValid) null else ({ Text(stringResource(R.string.me_edit_range, range.first, range.last)) }),
         modifier = modifier,
     )
 }

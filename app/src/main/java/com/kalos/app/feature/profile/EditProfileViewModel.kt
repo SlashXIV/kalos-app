@@ -27,7 +27,23 @@ data class EditProfileState(
     val goal: FitnessGoal = FitnessGoal.MAINTAIN,
     val isSaving: Boolean = false,
     val savedSuccessfully: Boolean = false,
-)
+    /** L'objectif de forme change alors que les macros sont réglées à la main : on demande. */
+    val askRecalculate: Boolean = false,
+) {
+    val isAgeValid: Boolean get() = age.toIntOrNull() in AGE_RANGE
+    val isHeightValid: Boolean get() = heightCm.isIn(HEIGHT_RANGE)
+    val isWeightValid: Boolean get() = weightKg.isIn(WEIGHT_RANGE)
+    val isTargetWeightValid: Boolean get() = targetWeightKg.isIn(WEIGHT_RANGE)
+    val isValid: Boolean get() = isAgeValid && isHeightValid && isWeightValid && isTargetWeightValid
+
+    private fun String.isIn(range: IntRange) = parseDecimal()?.let { it >= range.first && it <= range.last } == true
+
+    companion object {
+        val AGE_RANGE = 10..120
+        val HEIGHT_RANGE = 100..250
+        val WEIGHT_RANGE = 30..300
+    }
+}
 
 @HiltViewModel
 class EditProfileViewModel @Inject constructor(
@@ -67,27 +83,34 @@ class EditProfileViewModel @Inject constructor(
 
     fun save() {
         val s = _state.value
+        if (!s.isValid) return
         viewModelScope.launch {
-            _state.update { it.copy(isSaving = true) }
-            val profile = UserProfile(
-                name = s.name.trim(), age = s.age.toIntOrNull() ?: 25,
-                sex = s.sex, heightCm = s.heightCm.parseDecimal() ?: 175f,
-                weightKg = s.weightKg.parseDecimal() ?: 75f,
-                targetWeightKg = s.targetWeightKg.parseDecimal() ?: 70f,
-                activityLevel = s.activityLevel, goal = s.goal,
-                onboardingCompleted = true,
-            )
-            userRepository.saveProfile(profile)
-
-            // Resync nutrition goal when the fitness objective or activity level changed,
-            // or when no custom goal exists yet.
-            val fitnessGoalChanged = s.goal != originalFitnessGoal
-            val existingGoal = userRepository.getGoal()
-            if (fitnessGoalChanged || existingGoal == null || !existingGoal.isCustom) {
-                userRepository.saveGoal(calculateMacroGoals(profile))
-            }
-
-            _state.update { it.copy(isSaving = false, savedSuccessfully = true) }
+            val hasCustomGoal = userRepository.getGoal()?.isCustom == true
+            if (hasCustomGoal && s.goal != originalFitnessGoal) _state.update { it.copy(askRecalculate = true) }
+            else save(recalculateGoal = !hasCustomGoal)
         }
+    }
+
+    fun onRecalculateAnswer(recalculate: Boolean) {
+        _state.update { it.copy(askRecalculate = false) }
+        viewModelScope.launch { save(recalculateGoal = recalculate) }
+    }
+
+    fun onDismissRecalculate() = _state.update { it.copy(askRecalculate = false) }
+
+    private suspend fun save(recalculateGoal: Boolean) {
+        val s = _state.value
+        val profile = UserProfile(
+            name = s.name.trim(), age = s.age.toIntOrNull() ?: return,
+            sex = s.sex, heightCm = s.heightCm.parseDecimal() ?: return,
+            weightKg = s.weightKg.parseDecimal() ?: return,
+            targetWeightKg = s.targetWeightKg.parseDecimal() ?: return,
+            activityLevel = s.activityLevel, goal = s.goal,
+            onboardingCompleted = true,
+        )
+        _state.update { it.copy(isSaving = true) }
+        userRepository.saveProfile(profile)
+        if (recalculateGoal) userRepository.saveGoal(calculateMacroGoals(profile))
+        _state.update { it.copy(isSaving = false, savedSuccessfully = true) }
     }
 }

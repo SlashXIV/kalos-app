@@ -11,7 +11,8 @@ interface MealRepository {
     suspend fun getOrCreateMealEntry(date: String, mealType: MealType): Long
     suspend fun addItemToMeal(mealEntryId: Long, item: MealItem)
     suspend fun removeItem(itemId: Long)
-    suspend fun removeItems(itemIds: List<Long>)
+    /** Puts back an item just removed, exactly as it was. */
+    suspend fun restoreItem(item: MealItem)
     fun getDailySummaries(startDate: String, endDate: String): Flow<List<DailyTotals>>
     fun getLoggedDates(): Flow<List<String>>
     /** Earliest date with any logged meal, or null if the journal is empty. */

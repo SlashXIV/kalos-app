@@ -2,6 +2,37 @@
 
 ---
 
+## v4.4.3 — 24 December 2026
+
+### Fixed — journal et quantités
+
+- **Les millilitres sont des millilitres** : 5 ml d'huile comptaient cinq portions, soit 50 g et 442 kcal. Les 34 aliments liquides du catalogue se saisissent et s'affichent en ml, partout. 1 ml compte toujours pour 1 g.
+- **Boutons de la feuille de quantité toujours visibles** : clavier ouvert, police agrandie, jusqu'à 200 %. Seul le détail défile.
+- **Le matin, le journal suit le jour** au retour dans l'app, au lieu de rester sur la veille. Un autre jour en cours de lecture reste affiché.
+- **« Objectif du jour atteint » ne se déclenche plus à tort** en revenant d'hier à aujourd'hui.
+- Depuis l'historique, reculer d'un jour puis ajouter un aliment ramène au jour affiché.
+- **Scanner depuis un repas favori** ajoute le produit au favori. Avant, un repas sans date était enregistré et l'historique plantait à chaque ouverture ; un tel repas est ignoré, et retiré à l'import.
+- La recherche ne charge plus sans fin après une lettre tapée puis effacée.
+- Un jour vidé de ses aliments quitte l'historique et n'abaisse plus la moyenne.
+
+### Changed — retirer un aliment
+
+- La croix retire une seule portion, la dernière ajoutée, et propose « Annuler » pendant quelques secondes. Elle effaçait toutes les portions d'un coup, sans retour.
+
+### Fixed — filtres alimentaires
+
+- **Tout le catalogue est contrôlé par des tests**. « Sans porc » masque la quiche lorraine ; « Sans alcool » masque le bœuf bourguignon et garde la levure de bière ; « Végétarien » masque le sandwich au jambon, le hamburger, le kebab et le collagène ; « Végan » masque la whey, le miel, les pâtisseries au beurre et autres produits animaux.
+- Un aliment personnalisé n'apparaît sous « Végétarien » ou « Végan » que si sa case est cochée. Les filtres valent aussi pour les récents.
+
+### Fixed — profil, objectifs et aliments personnalisés
+
+- **Un champ vide n'invente plus de valeur** : l'âge, la taille et les poids demandent une valeur plausible, au lieu d'enregistrer 25 ans, 175 cm ou 75 kg et de recalculer les objectifs avec.
+- **Un aliment sans nom ou sans calories est refusé**, avec un message sous le champ. Un produit scanné sans valeurs arrive avec des champs vides, plus avec des zéros.
+- **Vos macros réglées à la main ne sont plus écrasées** quand l'objectif de forme change : l'app demande. Des objectifs calculés puis enregistrés tels quels continuent de suivre le profil.
+- L'écran des objectifs prévient quand les macros dépassent la cible de calories. Le calcul n'a pas changé.
+
+---
+
 ## v4.4.2 — 24 December 2026
 
 ### Fixed — séance en cours

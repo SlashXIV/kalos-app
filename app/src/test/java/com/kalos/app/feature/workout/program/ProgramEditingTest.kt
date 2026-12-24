@@ -134,7 +134,7 @@ class ProgramEditingTest {
         fun doneAfter(log: WorkoutLog): Boolean? {
             val planned = TrainingProgram(id = 1, name = "Force", isActive = true,
                 workouts = listOf(ProgramWorkout(programId = 1, template = fullBody, dayOfWeek = today.dayOfWeek.value)))
-            val vm = rule.keep(NutritionViewModel(FakeMeals(), FakeUsers(), FakeWater(), FakeMealTemplates(), FakePrograms(planned),
+            val vm = rule.keep(NutritionViewModel(SavedStateHandle(), FakeMeals(), FakeUsers(), FakeWater(), FakeMealTemplates(), FakePrograms(planned),
                 FakeWorkouts().apply { logs = listOf(log) }, MomentsStore(FakeContext())))
             rule.collect(vm.todayWorkout)
             rule.advance(1_000)

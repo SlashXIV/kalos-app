@@ -28,9 +28,6 @@
 
     <!-- Feuille de quantité -->
     <string name="food_satiety_line">%1$s · %2$s kcal/100 g</string>
-    <string name="food_unit_grams_mode">Grammes</string>
-    <string name="food_serving_count">Nombre de %1$s</string>
-    <string name="food_serving_suffix">× %1$s g</string>
     <string name="food_quantity">Quantité</string>
     <string name="food_portion_label">Cette portion</string>
     <string name="food_stat_spoken">%1$s, %2$s %3$s</string>
@@ -56,15 +53,17 @@
     <string name="food_field_name">Nom *</string>
     <string name="food_field_brand">Marque (optionnel)</string>
     <string name="food_section_values">Valeurs nutritionnelles pour 100 g / 100 ml</string>
+    <string name="food_name_missing">Donnez un nom à l’aliment</string>
+    <string name="food_kcal_missing">À remplir (0 pour de l’eau)</string>
     <string name="food_field_kcal">Calories (kcal) *</string>
-    <string name="food_field_protein">Protéines (g) *</string>
-    <string name="food_field_carbs">Glucides (g) *</string>
-    <string name="food_field_fat">Lipides (g) *</string>
+    <string name="food_field_protein">Protéines (g)</string>
+    <string name="food_field_carbs">Glucides (g)</string>
+    <string name="food_field_fat">Lipides (g)</string>
     <string name="food_field_fiber">Fibres (g)</string>
     <string name="food_section_serving">Portion de référence</string>
     <string name="food_field_unit">Unité</string>
     <string name="food_section_diet">Compatibilité alimentaire</string>
-    <string name="food_diet_hint">Optionnel : permet au filtre de préférences de classer correctement cet aliment.</string>
+    <string name="food_diet_hint">Sans la case correspondante, l’aliment est masqué par les filtres Végétarien et Végan.</string>
     <string name="food_diet_pork">Contient du porc</string>
     <string name="food_diet_alcohol">Contient de l’alcool</string>
     <string name="food_diet_vegetarian">Convient aux végétariens</string>

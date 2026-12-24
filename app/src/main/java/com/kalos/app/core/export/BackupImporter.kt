@@ -19,6 +19,7 @@ import com.kalos.app.core.ui.theme.AppearanceSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -275,7 +276,8 @@ class BackupImporter @Inject constructor(
         // Backups made before v4.1.0 may hold several slots for the same (date, mealType):
         // merge them, the table now enforces one slot per meal per day.
         val entryIdBySlot = mutableMapOf<Pair<String, String>, Long>()
-        backup.mealEntries.forEach { entry ->
+        // A meal without a readable date shows nowhere and used to crash the history.
+        backup.mealEntries.filter { runCatching { LocalDate.parse(it.date) }.isSuccess }.forEach { entry ->
             val newEntryId = entryIdBySlot.getOrPut(entry.date to entry.mealType) {
                 importDao.insertMealEntry(MealEntryEntity(id = 0, date = entry.date, mealType = entry.mealType))
             }

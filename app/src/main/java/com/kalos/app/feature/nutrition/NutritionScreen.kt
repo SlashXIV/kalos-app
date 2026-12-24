@@ -62,7 +62,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
 import com.kalos.app.core.ui.util.kcalSpoken
-import com.kalos.app.core.ui.util.gramsSpoken
+import com.kalos.app.core.ui.util.amountSpoken
+import com.kalos.app.core.ui.util.unitRes
 import com.kalos.app.core.ui.util.dayLabel
 import com.kalos.app.core.domain.model.Food
 import com.kalos.app.core.domain.model.MealEntry
@@ -83,6 +84,8 @@ import com.kalos.app.core.ui.motion.rememberHaptics
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.formatGroupedInt
 import com.kalos.app.navigation.Screen
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -111,16 +114,26 @@ fun NutritionScreen(
     val todayWorkout by viewModel.todayWorkout.collectAsStateWithLifecycle()
     val templates by viewModel.mealTemplates.collectAsStateWithLifecycle()
 
-    LaunchedEffect(initialDate) {
-        if (initialDate != null) viewModel.setDate(initialDate)
-    }
-
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
     val haptics = rememberHaptics()
     fun snack(text: String) { scope.launch { snackbarHostState.showSnackbar(text) } }
+
+    fun removeItem(item: MealItem) {
+        viewModel.deleteItem(item.id)
+        scope.launch {
+            // Une seule ligne à la fois : la suivante remplace la précédente au lieu d'attendre son tour.
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val answer = snackbarHostState.showSnackbar(
+                message = context.getString(R.string.meal_item_removed, item.food.name, item.amountG.roundToInt(), context.getString(item.food.unitRes)),
+                actionLabel = context.getString(R.string.action_cancel),
+                duration = SnackbarDuration.Long,
+            )
+            if (answer == SnackbarResult.ActionPerformed) viewModel.restoreItem(item)
+        }
+    }
 
     var applyForMeal by remember { mutableStateOf<MealType?>(null) }
     var saveForMeal by remember { mutableStateOf<MealType?>(null) }
@@ -275,7 +288,7 @@ fun NutritionScreen(
                         mealType = mealType,
                         entry = entry,
                         onAddFood = { navController.navigate(Screen.FoodSearch.route(mealType.name, state.date)) },
-                        onDeleteItems = viewModel::deleteItems,
+                        onRemoveItem = ::removeItem,
                         onApplyFavorite = { applyForMeal = mealType },
                         onSaveAsFavorite = if (hasItems) ({ saveForMeal = mealType }) else null,
                     )
@@ -427,7 +440,7 @@ private fun MealTicket(
     mealType: MealType,
     entry: MealEntry?,
     onAddFood: () -> Unit,
-    onDeleteItems: (List<Long>) -> Unit,
+    onRemoveItem: (MealItem) -> Unit,
     onApplyFavorite: () -> Unit,
     onSaveAsFavorite: (() -> Unit)?,
 ) {
@@ -470,11 +483,11 @@ private fun MealTicket(
                 val kcal = formatGroupedInt(item.totalKcal.roundToInt())
                 TicketLine(
                     name = item.food.name,
-                    amount = "$amount ${stringResource(R.string.unit_g)}",
+                    amount = "$amount ${stringResource(item.food.unitRes)}",
                     value = kcal,
-                    spoken = stringResource(R.string.meal_item_spoken, item.food.name, gramsSpoken(item.totalAmountG.roundToInt()), kcalSpoken(item.totalKcal.roundToInt())),
+                    spoken = stringResource(R.string.meal_item_spoken, item.food.name, amountSpoken(item.food, item.totalAmountG.roundToInt()), kcalSpoken(item.totalKcal.roundToInt())),
                 ) {
-                    IconButton(onClick = { onDeleteItems(item.itemIds) }) {
+                    IconButton(onClick = { onRemoveItem(item.last) }) {
                         Icon(
                             Icons.Filled.Close,
                             contentDescription = stringResource(R.string.meal_item_remove, item.food.name),
@@ -668,7 +681,7 @@ private fun buildDailySummary(state: NutritionUiState): String {
             sb.appendLine()
             sb.appendLine("${meal.mealType.label} :")
             consolidate(meal.items).forEach { item ->
-                sb.appendLine("- ${item.food.name} — ${item.totalAmountG.toInt()} g — ${item.totalKcal.toInt()} kcal")
+                sb.appendLine("- ${item.food.name} — ${item.totalAmountG.toInt()} ${if (item.food.servingUnit == "ml") "ml" else "g"} — ${item.totalKcal.toInt()} kcal")
             }
         }
     }
@@ -680,7 +693,8 @@ private data class ConsolidatedItem(
     val food: Food,
     val totalAmountG: Float,
     val totalKcal: Float,
-    val itemIds: List<Long>,
+    /** La dernière portion ajoutée : la croix n'en retire qu'une. */
+    val last: MealItem,
 )
 
 private fun consolidate(items: List<MealItem>): List<ConsolidatedItem> =
@@ -690,6 +704,6 @@ private fun consolidate(items: List<MealItem>): List<ConsolidatedItem> =
             food = first.food,
             totalAmountG = group.sumOf { it.amountG.toDouble() }.toFloat(),
             totalKcal = group.sumOf { it.kcal.toDouble() }.toFloat(),
-            itemIds = group.map { it.id },
+            last = group.maxBy { it.id },
         )
     }

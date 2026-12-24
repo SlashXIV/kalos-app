@@ -9,8 +9,8 @@ import java.time.ZoneId
 
 /**
  * Today's date, emitted on collection and again at each midnight while collected.
- * Screens collect with WhileSubscribed, so coming back to the app re-reads the date as well
- * (a delay does not advance while the device sleeps).
+ * Collect it under WhileSubscribed, never for the life of a ViewModel: a delay does not advance
+ * while the device sleeps, only a new collection re-reads the date when coming back to the app.
  */
 fun todayFlow(): Flow<LocalDate> = flow {
     while (true) {

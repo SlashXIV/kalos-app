@@ -26,9 +26,9 @@ class InputFormatTest {
     }
 
     @Test
-    fun setWeightMayBeEmptyButNotUnreadable() {
-        assertEquals(0f, "".parseWeightInput())
-        assertNull("82,,5".parseWeightInput())
-        assertNull("-5".parseWeightInput())
+    fun anAmountMayBeEmptyButNotUnreadable() {
+        assertEquals(0f, "".parseAmountInput())
+        assertNull("82,,5".parseAmountInput())
+        assertNull("-5".parseAmountInput())
     }
 }

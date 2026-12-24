@@ -141,6 +141,14 @@ fun EditGoalsScreen(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )
 
+            state.excessMacroKcal?.let { total ->
+                Text(
+                    stringResource(R.string.me_goals_excess, formatGroupedInt(total), formatGroupedInt(state.kcal.toInt())),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = KalosTheme.nutrients.overTarget,
+                )
+            }
+
             KalosButton(
                 stringResource(if (state.isSaving) R.string.action_saving else R.string.action_save),
                 onClick = viewModel::save,

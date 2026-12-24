@@ -42,6 +42,13 @@ data class EditGoalsState(
 ) {
     val isValid: Boolean get() = (kcal.toIntOrNull() ?: 0) > 0 &&
         listOf(protein, carbs, fat).all { (it.toIntOrNull() ?: -1) >= 0 }
+
+    /** Énergie des trois macros quand elle dépasse nettement la cible : les atteindre toutes la ferait dépasser. */
+    val excessMacroKcal: Int? get() {
+        if (!isValid) return null
+        val total = protein.toInt() * 4 + carbs.toInt() * 4 + fat.toInt() * 9
+        return total.takeIf { it > kcal.toInt() * NutritionGoal.ZONE_HIGH }
+    }
 }
 
 @HiltViewModel
@@ -111,9 +118,10 @@ class EditGoalsViewModel @Inject constructor(
         if (!s.isValid) return
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
-            userRepository.saveGoal(
-                NutritionGoal(kcal = s.kcal.toInt(), proteinG = s.protein.toInt(), carbsG = s.carbs.toInt(), fatG = s.fat.toInt(), isCustom = true)
-            )
+            val goal = NutritionGoal(kcal = s.kcal.toInt(), proteinG = s.protein.toInt(), carbsG = s.carbs.toInt(), fatG = s.fat.toInt())
+            // Les valeurs calculées telles quelles ne sont pas « réglées à la main » : elles suivront le profil.
+            val computed = userRepository.getProfile()?.let { calculateMacroGoals(it) }
+            userRepository.saveGoal(goal.copy(isCustom = goal != computed))
             _state.update { it.copy(isSaving = false, savedSuccessfully = true) }
         }
     }

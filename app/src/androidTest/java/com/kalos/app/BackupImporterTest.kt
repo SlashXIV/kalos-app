@@ -58,6 +58,8 @@ class BackupImporterTest {
             dietaryFilters = emptyList(), waterGoalMl = 2000, customFoods = emptyList(),
             mealEntries = listOf(
                 MealEntryBackup(id = 1, date = "2026-10-25", mealType = "LUNCH", items = listOf(item)),
+                // Écrit par une version d'avant la 4.4.3 : sans date, il ne doit pas revenir.
+                MealEntryBackup(id = 3, date = "", mealType = "LUNCH", items = listOf(item)),
                 MealEntryBackup(id = 2, date = "2026-10-25", mealType = "LUNCH", items = listOf(item, item)),
             ),
             waterIntake = emptyList(), bodyWeight = emptyList(), workoutTemplates = emptyList(),
@@ -67,6 +69,7 @@ class BackupImporterTest {
         assertTrue(importer.import(backup).isSuccess)
 
         assertEquals(1, db.mealEntryDao().getEntriesForDate("2026-10-25").first().size)
+        assertEquals(0, db.mealEntryDao().getEntriesForDate("").first().size)
         assertEquals(3, db.mealEntryDao().getAllItemsForDate("2026-10-25").first().size)
     }
 

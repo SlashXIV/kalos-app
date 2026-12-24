@@ -34,6 +34,7 @@ import com.kalos.app.feature.nutrition.search.PICKED_FOOD_ID_KEY
 import com.kalos.app.navigation.Screen
 import kotlin.math.roundToInt
 import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.unitRes
 
 @Composable
 fun MealTemplateEditorScreen(
@@ -172,7 +173,7 @@ private fun ItemRow(
                 text = it
                 it.parseDecimal()?.let(onAmountChange)
             },
-            suffix = { Text(stringResource(R.string.unit_g)) },
+            suffix = { Text(stringResource(item.food.unitRes)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.width(110.dp).semantics { contentDescription = amountDesc },
         )

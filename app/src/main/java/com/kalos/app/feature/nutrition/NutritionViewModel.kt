@@ -1,5 +1,6 @@
 package com.kalos.app.feature.nutrition
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kalos.app.core.domain.model.*
@@ -43,6 +44,7 @@ data class TodayWorkout(val template: WorkoutTemplate, val done: Boolean)
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class NutritionViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val mealRepository: MealRepository,
     private val userRepository: UserRepository,
     private val waterRepository: WaterRepository,
@@ -64,28 +66,26 @@ class NutritionViewModel @Inject constructor(
             ?.let { TodayWorkout(it, done = logs.any { log -> log.templateId == it.id }) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val _date = MutableStateFlow(LocalDate.now().toString())
+    private var lastToday = LocalDate.now()
+
+    // Le jour demandé par l'historique n'est lu qu'ici : revenir de la recherche garde le jour affiché.
+    private val _date = MutableStateFlow(savedStateHandle.get<String>("date") ?: lastToday.toString())
     val date: StateFlow<String> = _date
 
-    init {
-        // Viewing today when the day changes (midnight, or back after a night): follow it.
-        viewModelScope.launch {
-            var previous = LocalDate.now()
-            todayFlow().collect { today ->
-                if (_date.value == previous.toString()) _date.value = today.toString()
-                previous = today
-            }
-        }
+    /** Viewing today when the day changes (midnight, or back after a night): follow it. */
+    private val followToday = todayFlow().onEach { today ->
+        _date.compareAndSet(lastToday.toString(), today.toString())
+        lastToday = today
     }
 
     val mealTemplates: StateFlow<List<MealTemplate>> = mealTemplateRepository.getTemplates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val baseState: Flow<NutritionUiState> = combine(
-        _date.flatMapLatest { mealRepository.getMealsForDate(it) },
+        // The day travels with its meals: apart, today was paired for an instant with yesterday's total.
+        _date.flatMapLatest { day -> mealRepository.getMealsForDate(day).map { day to it } },
         userRepository.observeGoal(),
-        _date,
-    ) { meals: List<MealEntry>, goal: NutritionGoal?, currentDate: String ->
+    ) { (currentDate: String, meals: List<MealEntry>), goal: NutritionGoal? ->
         val safeGoal = goal ?: NutritionGoal()
         val totalKcal = meals.sumOf { it.totalKcal.toDouble() }.toFloat()
         val totalProtein = meals.sumOf { it.totalProtein.toDouble() }.toFloat()
@@ -109,7 +109,8 @@ class NutritionViewModel @Inject constructor(
         baseState,
         _date.flatMapLatest { waterRepository.observeWaterForDate(it) },
         waterRepository.observeGoalMl(),
-    ) { state, waterMl, waterGoalMl ->
+        followToday,
+    ) { state, waterMl, waterGoalMl, _ ->
         state.copy(waterMl = waterMl, waterGoalMl = waterGoalMl)
     }.stateIn(
         scope = viewModelScope,
@@ -120,14 +121,13 @@ class NutritionViewModel @Inject constructor(
     fun goToPreviousDay() { _date.update { LocalDate.parse(it).minusDays(1).toString() } }
     fun goToNextDay() { _date.update { LocalDate.parse(it).plusDays(1).toString() } }
     fun goToToday() { _date.value = LocalDate.now().toString() }
-    fun setDate(date: String) { _date.value = date }
 
     fun deleteItem(itemId: Long) {
         viewModelScope.launch { mealRepository.removeItem(itemId) }
     }
 
-    fun deleteItems(itemIds: List<Long>) {
-        viewModelScope.launch { mealRepository.removeItems(itemIds) }
+    fun restoreItem(item: MealItem) {
+        viewModelScope.launch { mealRepository.restoreItem(item) }
     }
 
     /** Applies a favourite meal to the given meal type on the current date (appends items). */

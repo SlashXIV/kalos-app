@@ -21,7 +21,7 @@ import com.kalos.app.core.domain.model.ExerciseTrackingMode
 import com.kalos.app.core.domain.model.WorkoutSet
 import com.kalos.app.core.ui.util.formatSecsAsDuration
 import com.kalos.app.core.ui.util.parseDurationToSecs
-import com.kalos.app.core.ui.util.parseWeightInput
+import com.kalos.app.core.ui.util.parseAmountInput
 import com.kalos.app.core.ui.util.toDecimalInput
 import com.kalos.app.core.ui.util.toDurationInput
 
@@ -59,7 +59,7 @@ fun EditWorkoutSetDialog(
     val showDuration = trackingMode == ExerciseTrackingMode.DURATION ||
         trackingMode == ExerciseTrackingMode.DURATION_WEIGHT
     val reps = if (showReps) repsValue.toIntOrNull() else 0
-    val weight = if (showWeight) weightValue.parseWeightInput() else 0f
+    val weight = if (showWeight) weightValue.parseAmountInput() else 0f
     val durationSecs = if (showDuration) parseDurationToSecs(durationValue) else 0
 
     AlertDialog(

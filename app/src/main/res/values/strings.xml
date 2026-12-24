@@ -99,7 +99,12 @@
     <string name="meal_options">Options : %1$s</string>
     <string name="meal_add_food">Ajouter un aliment : %1$s</string>
     <string name="meal_item_remove">Retirer %1$s</string>
+    <string name="meal_item_removed">Portion retirée : %1$s, %2$d %3$s</string>
     <string name="meal_item_spoken">%1$s, %2$s, %3$s</string>
+    <plurals name="millilitres_spoken">
+        <item quantity="one">%1$s millilitre</item>
+        <item quantity="other">%1$s millilitres</item>
+    </plurals>
     <plurals name="grams_spoken">
         <item quantity="one">%1$s gramme</item>
         <item quantity="other">%1$s grammes</item>
@@ -112,7 +117,8 @@
     <string name="workout_start_action">Démarrer</string>
     <string name="workout_done_today">Séance faite</string>
     <string name="error_workout_save_failed">Échec de l’enregistrement de la séance</string>
-    <string name="error_set_unreadable">Charge illisible : corrigez-la avant de continuer</string>
+    <string name="error_food_incomplete">Complétez les champs signalés en rouge</string>
+    <string name="error_set_unreadable">Charge illisible : corrigez-la avant de continuer</string>
     <string name="error_set_edit_failed">Échec de la modification de la série</string>
     <string name="error_food_duplicate_check">Erreur lors de la vérification du doublon</string>
     <string name="error_food_delete">Impossible de supprimer l’aliment</string>

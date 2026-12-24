@@ -1,5 +1,7 @@
 package com.kalos.app.feature.nutrition.search
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -39,7 +41,6 @@ import com.kalos.app.core.ui.component.MeasureRow
 import com.kalos.app.core.ui.component.ScreenHeader
 import com.kalos.app.core.ui.component.SectionLabel
 import com.kalos.app.core.ui.component.Swatch
-import com.kalos.app.core.ui.theme.KalosShape
 import com.kalos.app.core.ui.theme.KalosTheme
 import com.kalos.app.core.ui.util.color
 import com.kalos.app.core.ui.util.foodSatietyLevel
@@ -48,6 +49,7 @@ import com.kalos.app.feature.nutrition.scan.SCANNED_BARCODE_KEY
 import com.kalos.app.navigation.Screen
 import kotlin.math.roundToInt
 import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.unitRes
 import androidx.compose.ui.platform.LocalContext
 
 /** savedStateHandle key: id of the food picked in pick mode, read by the caller. */
@@ -110,6 +112,11 @@ fun FoodSearchScreen(
             viewModel.onCreateBarcodeHandled()
             navController.navigate(Screen.CustomFood.createWithBarcode(bc))
         }
+    }
+
+    // En mode choix, un produit scanné déjà connu est rendu comme un aliment touché, sans feuille de quantité.
+    LaunchedEffect(state.selectedFood) {
+        if (pickForResult) state.selectedFood?.let { viewModel.dismissSheet(); onFoodClick(it) }
     }
 
     if (state.isResolvingBarcode) {
@@ -237,7 +244,7 @@ fun FoodSearchScreen(
     // Food detail bottom sheet. The sheet state is created here (inside the conditional)
     // so each open gets a fresh state — reusing a hoisted state across open/dismiss cycles
     // left it stuck "hidden", so the sheet stopped re-opening until the screen was recreated.
-    if (state.selectedFood != null) {
+    if (state.selectedFood != null && !pickForResult) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = viewModel::dismissSheet,
@@ -248,10 +255,6 @@ fun FoodSearchScreen(
                 food = state.selectedFood!!,
                 amount = state.amountG,
                 onAmountChange = viewModel::onAmountChange,
-                servingMode = state.servingMode,
-                servingCount = state.servingCount,
-                onServingCountChange = viewModel::onServingCountChange,
-                onServingModeChange = viewModel::onServingModeChange,
                 onAdd = { viewModel.addToMeal(mealType, date) },
                 onDismiss = viewModel::dismissSheet,
                 dailyKcal = state.dailyKcal,
@@ -272,16 +275,12 @@ private fun SectionHeader(title: String) {
     SectionLabel(title, Modifier.padding(top = 12.dp, bottom = 4.dp))
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodDetailSheet(
     food: Food,
     amount: String,
     onAmountChange: (String) -> Unit,
-    servingMode: ServingMode,
-    servingCount: String,
-    onServingCountChange: (String) -> Unit,
-    onServingModeChange: (ServingMode) -> Unit,
     onAdd: () -> Unit,
     onDismiss: () -> Unit,
     dailyKcal: Float = 0f,
@@ -293,14 +292,7 @@ private fun FoodDetailSheet(
     goalCarbs: Float = 0f,
     goalFat: Float = 0f,
 ) {
-    val hasUnitServing = food.servingUnit != "g"
-
-    val amountFloat: Float = if (hasUnitServing && servingMode == ServingMode.UNITS) {
-        (servingCount.parseDecimal() ?: 0f) * food.defaultServingG
-    } else {
-        amount.parseDecimal() ?: 0f
-    }
-
+    val amountFloat = amount.parseDecimal() ?: 0f
     val kcal = food.kcalForAmount(amountFloat)
     val protein = food.proteinForAmount(amountFloat)
     val carbs = food.carbsForAmount(amountFloat)
@@ -309,109 +301,86 @@ private fun FoodDetailSheet(
     val g = stringResource(R.string.unit_g)
     val grams = stringResource(R.string.unit_grams_spoken)
 
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (food.brand.isNotEmpty()) InstrumentLabel(food.brand)
-            Text(
-                food.name,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-
-        // Satiety (fullness-per-calorie) indicator — decision moment ("should I add this?").
-        // Raw kcal/100 g shown alongside so the label never misleads on its own.
-        val satietyLevel = foodSatietyLevel(food)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        // Seul le détail défile : clavier ouvert ou grande police, les deux boutons restent à l'écran.
+        Column(
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Dot(satietyLevel.color())
-            Text(
-                stringResource(R.string.food_satiety_line, satietyLevel.label, formatGroupedInt(food.kcalPer100g.roundToInt())),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (hasUnitServing) {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = servingMode == ServingMode.UNITS,
-                    onClick = { onServingModeChange(ServingMode.UNITS) },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2, baseShape = KalosShape.control),
-                ) { Text(food.servingUnit.replaceFirstChar { it.uppercaseChar() }) }
-                SegmentedButton(
-                    selected = servingMode == ServingMode.GRAMS,
-                    onClick = { onServingModeChange(ServingMode.GRAMS) },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2, baseShape = KalosShape.control),
-                ) { Text(stringResource(R.string.food_unit_grams_mode)) }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (food.brand.isNotEmpty()) InstrumentLabel(food.brand)
+                Text(
+                    food.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
             }
-        }
 
-        if (hasUnitServing && servingMode == ServingMode.UNITS) {
-            KalosNumberField(
-                value = servingCount,
-                onValueChange = onServingCountChange,
-                label = { Text(stringResource(R.string.food_serving_count, food.servingUnit)) },
-                suffix = { Text(stringResource(R.string.food_serving_suffix, food.defaultServingG.roundToInt().toString())) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
+            // Satiety (fullness-per-calorie) indicator — decision moment ("should I add this?").
+            // Raw kcal/100 g shown alongside so the label never misleads on its own.
+            val satietyLevel = foodSatietyLevel(food)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Dot(satietyLevel.color())
+                Text(
+                    stringResource(R.string.food_satiety_line, satietyLevel.label, formatGroupedInt(food.kcalPer100g.roundToInt())),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             KalosNumberField(
                 value = amount,
                 onValueChange = onAmountChange,
                 label = { Text(stringResource(R.string.food_quantity)) },
-                suffix = { Text(g) },
+                suffix = { Text(stringResource(food.unitRes)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
             )
-        }
 
-        // This food's contribution, in tabular digits.
-        InstrumentLabel(stringResource(R.string.food_portion_label))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            MacroStat(
-                stringResource(R.string.nutrition_calories), formatGroupedInt(kcal.roundToInt()),
-                stringResource(R.string.kcal_label), stringResource(R.string.unit_kcal_spoken), null,
-            )
-            MacroStat(stringResource(R.string.nutrition_protein), protein.roundToInt().toString(), g, grams, nutrients.protein)
-            MacroStat(stringResource(R.string.nutrition_carbs), carbs.roundToInt().toString(), g, grams, nutrients.carbs)
-            MacroStat(stringResource(R.string.nutrition_fat), fat.roundToInt().toString(), g, grams, nutrients.fat)
-        }
-
-        // Projected totals preview (shown only when goals are set and there's a meaningful amount)
-        if (goalKcal > 0f && amountFloat > 0f) {
-            SectionLabel(stringResource(R.string.food_after_add))
-            MeasureRow(
-                label = stringResource(R.string.nutrition_calories),
-                value = dailyKcal + kcal, goal = goalKcal,
-                valueText = formatGroupedInt((dailyKcal + kcal).roundToInt()), goalText = formatGroupedInt(goalKcal.roundToInt()),
-                unit = stringResource(R.string.kcal_label), spokenUnit = stringResource(R.string.unit_kcal_spoken),
-                color = MaterialTheme.colorScheme.primary,
-            )
-            listOf(
-                Triple(R.string.nutrition_protein, (dailyProtein + protein) to goalProtein, nutrients.protein),
-                Triple(R.string.nutrition_carbs, (dailyCarbs + carbs) to goalCarbs, nutrients.carbs),
-                Triple(R.string.nutrition_fat, (dailyFat + fat) to goalFat, nutrients.fat),
-            ).forEach { (label, values, color) ->
-                MeasureRow(
-                    label = stringResource(label),
-                    value = values.first, goal = values.second,
-                    valueText = formatGroupedInt(values.first.roundToInt()), goalText = formatGroupedInt(values.second.roundToInt()),
-                    unit = g, spokenUnit = grams, color = color,
+            // This food's contribution, in tabular digits.
+            InstrumentLabel(stringResource(R.string.food_portion_label))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MacroStat(
+                    stringResource(R.string.nutrition_calories), formatGroupedInt(kcal.roundToInt()),
+                    stringResource(R.string.kcal_label), stringResource(R.string.unit_kcal_spoken), null,
                 )
+                MacroStat(stringResource(R.string.nutrition_protein), protein.roundToInt().toString(), g, grams, nutrients.protein)
+                MacroStat(stringResource(R.string.nutrition_carbs), carbs.roundToInt().toString(), g, grams, nutrients.carbs)
+                MacroStat(stringResource(R.string.nutrition_fat), fat.roundToInt().toString(), g, grams, nutrients.fat)
+            }
+
+            // Projected totals preview (shown only when goals are set and there's a meaningful amount)
+            if (goalKcal > 0f && amountFloat > 0f) {
+                SectionLabel(stringResource(R.string.food_after_add))
+                MeasureRow(
+                    label = stringResource(R.string.nutrition_calories),
+                    value = dailyKcal + kcal, goal = goalKcal,
+                    valueText = formatGroupedInt((dailyKcal + kcal).roundToInt()), goalText = formatGroupedInt(goalKcal.roundToInt()),
+                    unit = stringResource(R.string.kcal_label), spokenUnit = stringResource(R.string.unit_kcal_spoken),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                listOf(
+                    Triple(R.string.nutrition_protein, (dailyProtein + protein) to goalProtein, nutrients.protein),
+                    Triple(R.string.nutrition_carbs, (dailyCarbs + carbs) to goalCarbs, nutrients.carbs),
+                    Triple(R.string.nutrition_fat, (dailyFat + fat) to goalFat, nutrients.fat),
+                ).forEach { (label, values, color) ->
+                    MeasureRow(
+                        label = stringResource(label),
+                        value = values.first, goal = values.second,
+                        valueText = formatGroupedInt(values.first.roundToInt()), goalText = formatGroupedInt(values.second.roundToInt()),
+                        unit = g, spokenUnit = grams, color = color,
+                    )
+                }
             }
         }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             KalosButton(stringResource(R.string.action_cancel), onClick = onDismiss, modifier = Modifier.weight(1f), ghost = true)
             KalosButton(stringResource(R.string.food_add), onClick = onAdd, modifier = Modifier.weight(1f), enabled = amountFloat > 0)
         }

@@ -25,5 +25,5 @@ fun Float.toDecimalInput(): String =
 /** Saisie décimale tolérant la virgule du clavier français : « 82,5 » → 82.5, null si invalide. */
 fun String.parseDecimal(): Float? = trim().replace(',', '.').toFloatOrNull()
 
-/** Charge d'une série : vide = poids du corps (0), null si illisible ou négative. */
-fun String.parseWeightInput(): Float? = if (isBlank()) 0f else parseDecimal()?.takeIf { it >= 0f }
+/** Quantité facultative (charge, macros) : vide = 0, null si illisible ou négative. */
+fun String.parseAmountInput(): Float? = if (isBlank()) 0f else parseDecimal()?.takeIf { it >= 0f }

@@ -69,25 +69,18 @@ class MealRepositoryImpl @Inject constructor(
         }
 
     override suspend fun addItemToMeal(mealEntryId: Long, item: MealItem) = database.withTransaction {
-        mealDao.insertItem(
-            MealEntryItemEntity(
-                mealEntryId = mealEntryId,
-                foodId = item.food.id,
-                amountG = item.amountG,
-                kcal = item.kcal,
-                proteinG = item.proteinG,
-                carbsG = item.carbsG,
-                fatG = item.fatG,
-            )
-        )
+        mealDao.insertItem(item.copy(id = 0, mealEntryId = mealEntryId).toEntity())
         foodDao.updateLastUsed(item.food.id, System.currentTimeMillis())
     }
 
     override suspend fun removeItem(itemId: Long) = mealDao.deleteItemById(itemId)
 
-    override suspend fun removeItems(itemIds: List<Long>) = database.withTransaction {
-        itemIds.forEach { mealDao.deleteItemById(it) }
-    }
+    override suspend fun restoreItem(item: MealItem) { mealDao.insertItem(item.toEntity()) }
+
+    private fun MealItem.toEntity() = MealEntryItemEntity(
+        id = id, mealEntryId = mealEntryId, foodId = food.id, amountG = amountG,
+        kcal = kcal, proteinG = proteinG, carbsG = carbsG, fatG = fatG,
+    )
 
     override fun getDailySummaries(startDate: String, endDate: String): Flow<List<DailyTotals>> =
         mealDao.getDailySummaries(startDate, endDate).map { rows ->

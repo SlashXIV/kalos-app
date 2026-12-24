@@ -35,7 +35,7 @@ class NutritionHistoryViewModelTest {
         override suspend fun getOrCreateMealEntry(date: String, mealType: MealType) = 0L
         override suspend fun addItemToMeal(mealEntryId: Long, item: MealItem) = Unit
         override suspend fun removeItem(itemId: Long) = Unit
-        override suspend fun removeItems(itemIds: List<Long>) = Unit
+        override suspend fun restoreItem(item: MealItem) = Unit
         override fun getLoggedDates(): Flow<List<String>> = flowOf(emptyList())
     }
 

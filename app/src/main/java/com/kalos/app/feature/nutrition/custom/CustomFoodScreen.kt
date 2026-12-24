@@ -20,6 +20,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kalos.app.R
+import com.kalos.app.core.ui.util.parseAmountInput
 import com.kalos.app.core.ui.component.KalosButton
 import com.kalos.app.core.ui.component.KalosNumberField
 import com.kalos.app.core.ui.component.ScreenHeader
@@ -123,6 +124,8 @@ fun CustomFoodScreen(
                 label = { Text(stringResource(R.string.food_field_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                isError = state.showMissing && state.isNameMissing,
+                supportingText = if (state.showMissing && state.isNameMissing) ({ Text(stringResource(R.string.food_name_missing)) }) else null,
                 shape = KalosShape.control,
             )
             OutlinedTextField(
@@ -136,7 +139,8 @@ fun CustomFoodScreen(
 
             SectionLabel(stringResource(R.string.food_section_values), Modifier.padding(top = 8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                NumField(stringResource(R.string.food_field_kcal), state.kcal, viewModel::onKcalChange, Modifier.weight(1f))
+                NumField(stringResource(R.string.food_field_kcal), state.kcal, viewModel::onKcalChange, Modifier.weight(1f),
+                    error = if (state.showMissing && state.isKcalMissing) stringResource(R.string.food_kcal_missing) else null)
                 NumField(stringResource(R.string.food_field_protein), state.protein, viewModel::onProteinChange, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -183,12 +187,20 @@ fun CustomFoodScreen(
 }
 
 @Composable
-private fun NumField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
+private fun NumField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    error: String? = null,
+) {
     KalosNumberField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        isError = error != null || value.parseAmountInput() == null,
+        supportingText = error?.let { { Text(it) } },
         modifier = modifier,
     )
 }

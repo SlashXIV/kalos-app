@@ -10,7 +10,7 @@ enum class DietaryFilter(
     ),
     NO_ALCOHOL(
         "Sans alcool",
-        "Exclut bière, vin et boissons alcoolisées",
+        "Exclut bière, vin, boissons alcoolisées et plats au vin",
     ),
     VEGETARIAN(
         "Végétarien",
@@ -24,23 +24,42 @@ enum class DietaryFilter(
 
 // Word boundaries so "vinaigre" does not match "vin".
 private val PORK_RE = Regex(
-    """\b(porc|jambon|bacon|lardons?|saucisson|andouillette|chipolata|chorizo|mortadelle|prosciutto|cochon)\b""",
+    """\b(porc|jambon|bacon|lardons?|saucisson|andouillette|chipolata|chorizo|mortadelle|prosciutto|cochon|""" +
+        """pancetta|coppa|salami|boudin|carbonara|quiche lorraine|rillettes(?! de (thon|saumon|poulet|canard|oie)))\b""",
     RegexOption.IGNORE_CASE,
 )
 private val ALCOHOL_RE = Regex(
-    """\b(bières?|bieres?|vin|vins|alcool|champagne|whisky|rhum|vodka|cidre)\b""",
+    """(?<!levure de )\b(bières?|bieres?|vin|vins|alcool|champagne|whisky|rhum|vodka|cidre|bourguignon)\b""",
     RegexOption.IGNORE_CASE,
 )
+
+// Aliments du catalogue dont la catégorie ne dit pas qu'ils viennent d'un animal (DietaryFilterTest
+// relit tout le catalogue).
+private val MEAT_DISH_RE = Regex("""^(hamburger|kebab|collagène)""", RegexOption.IGNORE_CASE)
+private val ANIMAL_PRODUCT_RE = Regex(
+    """^(whey|caséine|gainer|barre (protéinée|de céréales)|miel|pain (d'épices|perdu|au chocolat)|pizza|mayonnaise|""" +
+        """sauce béarnaise|pesto|café au lait|kéfir de lait|crêpe|gaufre|pancake|pâtes fraîches|gratin dauphinois|""" +
+        """chocolat au lait|glace|madeleine|croissant|biscuit sablé|tarte|riz au lait|éclair)""",
+    RegexOption.IGNORE_CASE,
+)
+
+private val Food.containsPork get() = "pork" in tags || PORK_RE.containsMatchIn(name)
+
+/** Un aliment perso n'a que ses cases à cocher : sans elles, on ne sait pas, donc il est masqué. */
+private val Food.isVegan get() = "vegan" in tags ||
+    !isCustom && isVegetarian && category != "Œufs & Laitages" && !ANIMAL_PRODUCT_RE.containsMatchIn(name)
+
+private val Food.isVegetarian: Boolean get() = "vegetarian" in tags || "vegan" in tags ||
+    !isCustom && !containsPork && category != "Viandes" && category != "Poissons" && !MEAT_DISH_RE.containsMatchIn(name)
 
 /** Whether [this] food is allowed by every active filter. Explicit user tags take precedence. */
 fun Food.passes(filters: Set<DietaryFilter>): Boolean {
     if (filters.isEmpty()) return true
-    val meatOrFish = category == "Viandes" || category == "Poissons"
     return when {
-        DietaryFilter.NO_PORK in filters && ("pork" in tags || PORK_RE.containsMatchIn(name)) -> false
+        DietaryFilter.NO_PORK in filters && containsPork -> false
         DietaryFilter.NO_ALCOHOL in filters && ("alcohol" in tags || ALCOHOL_RE.containsMatchIn(name)) -> false
-        DietaryFilter.VEGETARIAN in filters && "vegetarian" !in tags && meatOrFish -> false
-        DietaryFilter.VEGAN in filters && "vegan" !in tags && (meatOrFish || category == "Œufs & Laitages") -> false
+        DietaryFilter.VEGETARIAN in filters && !isVegetarian -> false
+        DietaryFilter.VEGAN in filters && !isVegan -> false
         else -> true
     }
 }

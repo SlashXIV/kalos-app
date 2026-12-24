@@ -24,10 +24,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 import com.kalos.app.core.ui.util.parseDecimal
+import com.kalos.app.core.ui.util.toDecimalInput
 import com.kalos.app.R
 import androidx.annotation.StringRes
-
-enum class ServingMode { GRAMS, UNITS }
 
 data class FoodSearchUiState(
     val query: String = "",
@@ -36,8 +35,6 @@ data class FoodSearchUiState(
     val favorites: List<Food> = emptyList(),
     val selectedFood: Food? = null,
     val amountG: String = "100",
-    val servingMode: ServingMode = ServingMode.GRAMS,
-    val servingCount: String = "1",
     val isLoading: Boolean = false,
     val addedSuccessfully: Boolean = false,
     @StringRes val errorMessage: Int? = null,
@@ -93,19 +90,19 @@ class FoodSearchViewModel @Inject constructor(
 
         viewModelScope.launch {
             combine(_query, _categoryFilter, _onlyCustom) { q, cat, custom -> Triple(q, cat, custom) }
+                // Pas de distinctUntilChanged : une lettre tapée puis effacée attend quand même sa réponse.
                 .debounce { (q, _, _) -> if (q.isEmpty()) 0L else 300L }
-                .distinctUntilChanged()
                 .flatMapLatest { (q, cat, custom) -> foodRepository.search(q, cat, custom) }
-                .combine(dietaryPreferences.filtersFlow) { results, filters -> results.filter { it.passes(filters) } }
+                .allowed()
                 .collect { results -> _state.update { it.copy(results = results, isLoading = false) } }
         }
 
         viewModelScope.launch {
-            foodRepository.getRecent().collect { recent -> _state.update { it.copy(recent = recent) } }
+            foodRepository.getRecent().allowed().collect { recent -> _state.update { it.copy(recent = recent) } }
         }
 
         viewModelScope.launch {
-            foodRepository.getFavorites().collect { favs -> _state.update { it.copy(favorites = favs) } }
+            foodRepository.getFavorites().allowed().collect { favs -> _state.update { it.copy(favorites = favs) } }
         }
 
         viewModelScope.launch {
@@ -137,6 +134,10 @@ class FoodSearchViewModel @Inject constructor(
         }
     }
 
+    /** Les préférences alimentaires valent pour toutes les listes, récents compris. */
+    private fun Flow<List<Food>>.allowed(): Flow<List<Food>> =
+        combine(dietaryPreferences.filtersFlow) { foods, filters -> foods.filter { it.passes(filters) } }
+
     fun onQueryChange(q: String) {
         _state.update { it.copy(query = q, isLoading = q.isNotEmpty()) }
         _query.value = q
@@ -157,20 +158,10 @@ class FoodSearchViewModel @Inject constructor(
     fun onToggleVolumeSort() = _state.update { it.copy(sortVolumeEating = !it.sortVolumeEating) }
 
     fun selectFood(food: Food) {
-        val defaultMode = if (food.servingUnit != "g") ServingMode.UNITS else ServingMode.GRAMS
-        _state.update {
-            it.copy(
-                selectedFood = food,
-                amountG = food.defaultServingG.toInt().toString(),
-                servingMode = defaultMode,
-                servingCount = "1",
-            )
-        }
+        _state.update { it.copy(selectedFood = food, amountG = food.defaultServingG.toDecimalInput()) }
     }
 
     fun onAmountChange(v: String) { _state.update { it.copy(amountG = v) } }
-    fun onServingCountChange(v: String) { _state.update { it.copy(servingCount = v) } }
-    fun onServingModeChange(mode: ServingMode) { _state.update { it.copy(servingMode = mode) } }
 
     fun dismissSheet() { _state.update { it.copy(selectedFood = null, amountG = "100") } }
 
@@ -219,15 +210,10 @@ class FoodSearchViewModel @Inject constructor(
 
     fun addToMeal(mealType: String, date: String) {
         val food = _state.value.selectedFood ?: return
-        val amount = when (_state.value.servingMode) {
-            ServingMode.UNITS -> {
-                val count = _state.value.servingCount.parseDecimal() ?: return
-                count * food.defaultServingG
-            }
-            ServingMode.GRAMS -> _state.value.amountG.parseDecimal() ?: return
-        }
+        val amount = _state.value.amountG.parseDecimal() ?: return
         viewModelScope.launch {
             runCatching {
+                LocalDate.parse(date)  // jamais de repas sans date : aucun écran ne saurait le montrer
                 val entryId = mealRepository.getOrCreateMealEntry(date, MealType.valueOf(mealType))
                 mealRepository.addItemToMeal(
                     mealEntryId = entryId,

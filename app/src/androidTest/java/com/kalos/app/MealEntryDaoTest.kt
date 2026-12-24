@@ -3,11 +3,13 @@ package com.kalos.app
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kalos.app.core.data.repository.MealRepositoryImpl
 import com.kalos.app.core.database.KalosDatabase
 import com.kalos.app.core.database.dao.MealEntryDao
 import com.kalos.app.core.database.entity.FoodEntity
 import com.kalos.app.core.database.entity.MealEntryEntity
 import com.kalos.app.core.database.entity.MealEntryItemEntity
+import com.kalos.app.core.domain.model.MealType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -111,5 +113,44 @@ class MealEntryDaoTest {
         mealDao.insertEntry(MealEntryEntity(date = "2026-01-11", mealType = "BREAKFAST"))
         val dates = mealDao.getLoggedDates().first()
         assertEquals(2, dates.size)
+    }
+
+    @Test
+    fun aDayEmptiedOfItsMealsLeavesTheHistory() = runTest {
+        val entryId = mealDao.insertEntry(MealEntryEntity(date = "2026-12-20", mealType = "LUNCH"))
+        val itemId = mealDao.insertItem(MealEntryItemEntity(mealEntryId = entryId, foodId = 1L, amountG = 100f,
+            kcal = 130f, proteinG = 3f, carbsG = 28f, fatG = 0f))
+        assertEquals(1, mealDao.getDailySummaries("2026-12-01", "2026-12-31").first().size)
+
+        mealDao.deleteItemById(itemId)
+
+        assertEquals(0, mealDao.getDailySummaries("2026-12-01", "2026-12-31").first().size)
+    }
+
+    @Test
+    fun mealsStoredWithoutADateDoNotReachTheHistory() = runTest {
+        mealDao.insertEntry(MealEntryEntity(date = "", mealType = "BREAKFAST"))
+        assertNull(mealDao.getEarliestDate())
+        mealDao.insertEntry(MealEntryEntity(date = "2026-12-20", mealType = "LUNCH"))
+
+        assertEquals("2026-12-20", mealDao.getEarliestDate())
+        assertEquals("2026-12-20", mealDao.getLatestDate())
+    }
+
+    @Test
+    fun aRemovedItemComesBackExactlyAsItWas() = runTest {
+        val meals = MealRepositoryImpl(db, mealDao, db.foodDao())
+        val entryId = meals.getOrCreateMealEntry("2026-12-20", MealType.LUNCH)
+        listOf(100f, 150f).forEach { g ->
+            mealDao.insertItem(MealEntryItemEntity(mealEntryId = entryId, foodId = 1L, amountG = g, kcal = g * 1.3f, proteinG = 3f, carbsG = 28f, fatG = 0f))
+        }
+        val before = meals.getMealsForDate("2026-12-20").first()
+        val removed = before.single().items.first()
+
+        meals.removeItem(removed.id)
+        assertEquals(listOf(150f), meals.getMealsForDate("2026-12-20").first().single().items.map { it.amountG })
+        meals.restoreItem(removed)
+
+        assertEquals(before, meals.getMealsForDate("2026-12-20").first())
     }
 }

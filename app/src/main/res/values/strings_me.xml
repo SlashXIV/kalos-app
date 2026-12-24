@@ -193,6 +193,11 @@
 
     <!-- Modifier le profil -->
     <string name="me_edit_first_name">Prénom</string>
+    <string name="me_edit_range">Entre %1$d et %2$d</string>
+    <string name="me_edit_recalculate_title">Recalculer vos objectifs ?</string>
+    <string name="me_edit_recalculate_body">Vos calories et vos macros sont réglées à la main. Le nouvel objectif de forme peut les remplacer par des valeurs calculées.</string>
+    <string name="me_edit_recalculate_keep">Garder les miennes</string>
+    <string name="me_edit_recalculate_replace">Recalculer</string>
     <string name="me_edit_age">Âge</string>
     <string name="me_edit_height">Taille (cm)</string>
     <string name="me_edit_target_weight">Objectif (kg)</string>
@@ -218,6 +223,7 @@
     <string name="me_goals_protein_field">Protéines (g)</string>
     <string name="me_goals_carbs_field">Glucides (g)</string>
     <string name="me_goals_fat_field">Lipides (g)</string>
+    <string name="me_goals_excess">Ces macros font %1$s kcal, plus que l’objectif de %2$s kcal. En les atteignant toutes, vous dépasseriez vos calories.</string>
     <string name="me_goals_equivalences">1 g de protéines = 4 kcal · 1 g de glucides = 4 kcal · 1 g de lipides = 9 kcal</string>
 
     <!-- Paramètres -->
